@@ -312,6 +312,54 @@ pub fn tidy_units(
         .collect()
 }
 
+/// A debug mess to tidy: every card at a random place inside a square
+/// `SCATTER_SPREAD` times the area they cover together, its top-left corner at
+/// `origin`, each keeping its size. A card avoids the ones placed before it
+/// (a gutter apart) for `SCATTER_TRIES` tries, then lands where it is, so a
+/// crowded run may overlap. `seed` makes the result repeatable (xorshift64*,
+/// no random-number crate for one debug command).
+pub fn scatter(sizes: &[Size], origin: Point, gutter: f64, seed: u64) -> Vec<Rect> {
+    let area: f64 = sizes.iter().map(|s| s.w * s.h).sum();
+    let side = area.sqrt() * SCATTER_SPREAD;
+    let mut state = seed | 1;
+    let mut next = || {
+        state ^= state >> 12;
+        state ^= state << 25;
+        state ^= state >> 27;
+        (state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64
+    };
+    let mut placed: Vec<Rect> = Vec::with_capacity(sizes.len());
+    for s in sizes {
+        let mut at = Rect {
+            x: 0.,
+            y: 0.,
+            w: s.w,
+            h: s.h,
+        };
+        for _ in 0..SCATTER_TRIES {
+            at.x = origin.x + next() * (side - s.w).max(0.);
+            at.y = origin.y + next() * (side - s.h).max(0.);
+            let padded = Rect {
+                x: at.x - gutter,
+                y: at.y - gutter,
+                w: s.w + gutter * 2.,
+                h: s.h + gutter * 2.,
+            };
+            if !placed.iter().any(|&p| rects_overlap(padded, p)) {
+                break;
+            }
+        }
+        placed.push(at);
+    }
+    placed
+}
+
+/// The scatter square's side as a multiple of the side of a square holding
+/// the cards' total area: 2.5 leaves about 16% of it covered, loose enough
+/// that most cards find a free place and still a mess to tidy.
+const SCATTER_SPREAD: f64 = 2.5;
+const SCATTER_TRIES: usize = 50;
+
 /// How many lattice steps, in every direction, `tidy_units_clear` looks for
 /// a free place before it gives up and goes below everything. 20 steps of a
 /// 1725 px slot is 35,000 px, past any canvas a person arranges by hand.
@@ -550,6 +598,31 @@ mod tests {
                 assert!(!rects_overlap(*a, *b));
             }
         }
+    }
+
+    #[test]
+    fn scatter_keeps_sizes_is_repeatable_and_mostly_clear() {
+        let sizes: Vec<Size> = (0..12)
+            .map(|i| Size {
+                w: 200. + (i as f64 * 31.) % 150.,
+                h: 120. + (i as f64 * 17.) % 90.,
+            })
+            .collect();
+        let o = Point { x: 500., y: 700. };
+        let a = scatter(&sizes, o, 25., 7);
+        assert_eq!(a, scatter(&sizes, o, 25., 7), "same seed, same mess");
+        assert_ne!(a, scatter(&sizes, o, 25., 8), "another seed, another mess");
+        assert!(a
+            .iter()
+            .zip(&sizes)
+            .all(|(r, s)| (r.w, r.h) == (s.w, s.h) && r.x >= o.x && r.y >= o.y));
+        let overlaps = a
+            .iter()
+            .enumerate()
+            .flat_map(|(i, p)| a[i + 1..].iter().map(move |q| (p, q)))
+            .filter(|(p, q)| rects_overlap(**p, **q))
+            .count();
+        assert_eq!(overlaps, 0);
     }
 
     // Tidy twice changes nothing: the block's cells are handed out in the

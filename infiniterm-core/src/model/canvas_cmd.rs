@@ -444,6 +444,49 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
             m.apply_viewport(next);
         }
     });
+    // Debug: the cards of this workspace thrown about at random, to have a
+    // mess to tidy (`layout::scatter`). They stay near where the top-left of
+    // the cards was, sizes kept; Cmd+Z puts them back.
+    r.register(
+        "canvas.scatter",
+        "Debug: scatter the cards over the canvas",
+        |m| {
+            let here: Vec<crate::model::Card> = m.here().into_iter().cloned().collect();
+            if here.len() < 2 {
+                return;
+            }
+            let rects: Vec<_> = here.iter().map(|c| c.rect).collect();
+            let Some(bounds) = bounding_rect(&rects) else {
+                return;
+            };
+            let sizes: Vec<_> = rects
+                .iter()
+                .map(|r| crate::grid::Size { w: r.w, h: r.h })
+                .collect();
+            // A different mess on every run.
+            let seed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(1, |d| d.as_nanos() as u64);
+            let origin = Point {
+                x: bounds.x,
+                y: bounds.y,
+            };
+            let placed = crate::layout::scatter(&sizes, origin, m.gap(), seed);
+            m.remember_layout();
+            let ids: Vec<String> = here.iter().map(|c| c.id.clone()).collect();
+            m.mark_swap(&ids);
+            for (c, rect) in here.iter().zip(&placed) {
+                if let Some(card) = m.card_mut(&c.id) {
+                    card.rect = *rect;
+                }
+            }
+            m.dirty_layout = true;
+            if let Some(bounds) = bounding_rect(&placed) {
+                let next = m.fit_viewport(bounds);
+                m.apply_viewport(next);
+            }
+        },
+    );
     // Toggle: the key that opened it is the obvious one to press to dismiss it.
     r.register("app.palette", "Run a command…", |m| {
         if m.palette_open() {

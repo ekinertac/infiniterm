@@ -4135,6 +4135,26 @@ mod tests {
     }
 
     #[test]
+    fn scatter_moves_the_cards_keeps_their_sizes_and_undoes() {
+        let mut h = Harness::new();
+        for _ in 0..5 {
+            h.run("card.new.terminal");
+        }
+        let ids: Vec<String> = h.m.cards.iter().map(|c| c.id.clone()).collect();
+        let before: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        h.run("canvas.scatter");
+        let after: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        assert_ne!(after, before);
+        assert!(after
+            .iter()
+            .zip(&before)
+            .all(|(a, b)| (a.w, a.h) == (b.w, b.h)));
+        h.run("layout.undo");
+        let back: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        assert_eq!(back, before);
+    }
+
+    #[test]
     fn tidy_puts_scattered_cards_back_into_the_block() {
         let mut h = Harness::new();
         for _ in 0..3 {
