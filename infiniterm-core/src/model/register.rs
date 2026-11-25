@@ -4029,7 +4029,7 @@ mod tests {
         h.m.set_focus(Some(&ids[0]));
         h.m.selection.extra = vec![ids[1].clone(), ids[2].clone()];
         let before: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
-        h.run("canvas.tidy.selection");
+        h.run("canvas.tidy");
         let after: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
         // The cards that were not selected did not move.
         assert_eq!(after[3], before[3]);
@@ -4081,20 +4081,32 @@ mod tests {
         let blocker = rect_of(&h, &ids[2]);
         h.m.set_focus(Some(&ids[0]));
         h.m.selection.extra = vec![ids[1].clone()];
-        h.run("canvas.tidy.selection");
+        h.run("canvas.tidy");
         assert_eq!(rect_of(&h, &ids[2]), blocker, "it did not move");
         assert!(none_overlap(&h), "and nothing lands on it");
     }
 
     #[test]
-    fn tidy_selection_needs_two_cards() {
+    fn tidy_with_one_card_selected_tidies_the_whole_workspace() {
         let mut h = Harness::new();
-        h.run("card.new.terminal");
-        let before: Vec<_> = h.m.cards.iter().map(|c| c.rect).collect();
-        h.run("canvas.tidy.selection");
-        let after: Vec<_> = h.m.cards.iter().map(|c| c.rect).collect();
-        assert_eq!(after, before);
-        assert!(h.m.notice.is_some(), "and it says why");
+        for _ in 0..3 {
+            h.run("card.new.terminal");
+        }
+        let ids: Vec<String> = h.m.cards.iter().map(|c| c.id.clone()).collect();
+        for (id, (x, y)) in ids.iter().zip([(9000., 40.), (25., 5000.), (4000., 4000.)]) {
+            let c = h.m.card_mut(id).unwrap();
+            c.rect.x = x;
+            c.rect.y = y;
+        }
+        let before: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        h.m.set_focus(Some(&ids[0]));
+        h.run("canvas.tidy");
+        let after: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        assert!(
+            after.iter().zip(&before).filter(|(a, b)| a != b).count() > 1,
+            "not just the focused card moved"
+        );
+        assert!(none_overlap(&h));
     }
 
     // Only one of a group's two cards is selected: it is tidied as a loose
@@ -4117,7 +4129,7 @@ mod tests {
         // `a` (in the group) and `c` (loose) selected; `b` is not.
         h.m.set_focus(Some(&a));
         h.m.selection.extra = vec![c.clone()];
-        h.run("canvas.tidy.selection");
+        h.run("canvas.tidy");
         assert_eq!(rect_of(&h, &b), b_before, "the other group member stayed");
         assert!(none_overlap(&h));
     }

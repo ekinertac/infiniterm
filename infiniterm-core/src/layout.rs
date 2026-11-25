@@ -262,14 +262,16 @@ pub fn tidy_units(
             .find(|s| *s >= v - 0.5)
             .unwrap_or(v)
     };
-    let starts = |len: &[f64], pads: &[f64], lo: f64, a: f64, full: f64| -> Vec<f64> {
+    let starts = |len: &[f64], pads: &[f64], lo: f64| -> Vec<f64> {
         let mut out = Vec::with_capacity(len.len());
-        // Neighbours a gutter apart, unless two frames' pads need more.
+        // Neighbours exactly a gutter apart, unless two frames' pads need
+        // more. Not snapped to a half-slot line: a card that is not grid
+        // sized left up to a slot of empty space after it (2026-11-25).
         let mut at = lo;
         for i in 0..len.len() {
             out.push(at);
             if i + 1 < len.len() {
-                at = line(at + len[i] + gutter.max(pads[i] + pads[i + 1]), a, full);
+                at += len[i] + gutter.max(pads[i] + pads[i + 1]);
             }
         }
         out
@@ -289,8 +291,8 @@ pub fn tidy_units(
     };
     let lo_x = nearest_line(cards.x, anchor.x, full.w);
     let lo_y = nearest_line(cards.y, anchor.y, full.h);
-    let xs = starts(&w, &pw, lo_x, anchor.x, full.w);
-    let ys = starts(&h, &ph, lo_y, anchor.y, full.h);
+    let xs = starts(&w, &pw, lo_x);
+    let ys = starts(&h, &ph, lo_y);
     let mut shift = vec![(0., 0.); n];
     for (&u, &(c, r)) in order.iter().zip(&cells) {
         shift[u] = (xs[c] - inner[u].x, ys[r] - inner[u].y);
@@ -311,7 +313,7 @@ pub fn tidy_units(
 /// 1725 px slot is 35,000 px, past any canvas a person arranges by hand.
 const CLEAR_RINGS: i64 = 20;
 
-/// `tidy_units` for a SELECTION (`canvas.tidy.selection`): the block starts
+/// `tidy_units` for a SELECTION (`canvas.tidy` with two or more cards selected): the block starts
 /// where the selected cards' own top-left corner is, as `tidy_units` always
 /// does, but it must also keep clear of `fixed`, the cards (and group
 /// frames) that are not part of it. If the block does not fit where it
@@ -535,18 +537,37 @@ mod tests {
         // The loose card read first (top-left), so it stays at the corner;
         // the group's frame sits a gutter to its right, not over it.
         assert_eq!((got[3].x, got[3].y), (0., 0.));
-        // The group's cards on a half-slot line past the loose card, its
-        // frame clear of it.
-        assert_eq!(got[0].x, 500.);
-        assert!(
-            got[0].x - 50. > 300. + 25. - 0.5,
-            "the frame clears the loose card"
-        );
+        // The group's cards a pad-sum past the loose card, its frame not
+        // over it.
+        assert_eq!(got[0].x, 350.);
+        assert!(got[0].x - 50. >= 300., "the frame clears the loose card");
         for (i, a) in got.iter().enumerate() {
             for b in &got[i + 1..] {
                 assert!(!rects_overlap(*a, *b));
             }
         }
+    }
+
+    // Cards that are not grid sized sit exactly a gutter apart, with no
+    // extra space rounding them up to the next half-slot line.
+    #[test]
+    fn tidy_packs_off_grid_cards_a_gutter_apart() {
+        let grid = (Point { x: 0., y: 0. }, Size { w: 300., h: 200. });
+        let rects = [
+            r(0., 0., 220., 130.),
+            r(900., 0., 220., 130.),
+            r(0., 900., 220., 130.),
+            r(900., 900., 220., 130.),
+        ];
+        let got = tidy_units(&rects, &[0, 1, 2, 3], &[0.; 4], 25., grid);
+        let axis = |f: fn(&Rect) -> f64| {
+            let mut v: Vec<f64> = got.iter().map(f).collect();
+            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            v.dedup();
+            v.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>()
+        };
+        assert_eq!(axis(|r| r.x), vec![245.]);
+        assert_eq!(axis(|r| r.y), vec![155.]);
     }
 
     // A selection's block starts where the selected cards are, as the whole
