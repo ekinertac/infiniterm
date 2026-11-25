@@ -9,6 +9,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 ### 2026-11-25
 
 - "Canvas: tidy the cards into a block" tidies only the selected cards when two or more are selected, and the whole workspace otherwise. The selected cards are packed starting at the selection's own top-left corner and every other card stays where it is. If the block would land on a card that is not selected, it moves to the nearest free place. A group or split cluster moves as one only when all of it is selected. Cmd+Z puts the cards back.
+- Fixed: tidy twice swapped some cards and left others in place. The block now fills row by row in the order you read the cards, so a second tidy changes nothing.
 - Fixed: tidy left too much space between cards that are not the default size. Cards are now packed exactly one gap apart (`cards.gap`).
 
 ## 0.6.19 (build 1860), 2026-11-25

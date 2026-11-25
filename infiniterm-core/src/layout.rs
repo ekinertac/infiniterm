@@ -232,12 +232,16 @@ pub fn tidy_units(
     };
     let (anchor, full) = grid;
     let order = crate::workspaces::reading_order(&padded);
-    let cells: Vec<(usize, usize)> = (0..order.len())
+    let mut cells: Vec<(usize, usize)> = (0..order.len())
         .map(|i| {
             let (c, r) = block_order(i);
             (c as usize, r as usize)
         })
         .collect();
+    // The block's cells are handed out row by row, the way the units are read:
+    // `block_order` fills a square shell, so the i-th unit in its cell i made
+    // a second tidy read the result in another order and swap cards.
+    cells.sort_by_key(|&(c, r)| (r, c));
     let cols = cells.iter().map(|&(c, _)| c + 1).max().unwrap_or(0);
     let rows = cells.iter().map(|&(_, r)| r + 1).max().unwrap_or(0);
     let (mut w, mut pw, mut h, mut ph) = (
@@ -545,6 +549,31 @@ mod tests {
             for b in &got[i + 1..] {
                 assert!(!rects_overlap(*a, *b));
             }
+        }
+    }
+
+    // Tidy twice changes nothing: the block's cells are handed out in the
+    // order the cards are read, so reading the result gives the same order.
+    #[test]
+    fn tidy_twice_keeps_every_card_where_it_is() {
+        let grid = (Point { x: 0., y: 0. }, Size { w: 300., h: 200. });
+        for n in 2..=13usize {
+            let rects: Vec<Rect> = (0..n)
+                .map(|i| {
+                    let k = i as f64;
+                    r(
+                        (k * 7919.) % 4000.,
+                        (k * 104729.) % 3000.,
+                        120. + (k * 37.) % 180.,
+                        90. + (k * 53.) % 110.,
+                    )
+                })
+                .collect();
+            let unit: Vec<usize> = (0..n).collect();
+            let pad = vec![0.; n];
+            let once = tidy_units(&rects, &unit, &pad, 25., grid);
+            let twice = tidy_units(&once, &unit, &pad, 25., grid);
+            assert_eq!(once, twice, "{n} cards");
         }
     }
 
