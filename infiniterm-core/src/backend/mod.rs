@@ -50,6 +50,7 @@ pub const JOIN_MAJOR: u32 = 2;
 // the unix socket half (`join`, `remote`, the clients) stays unix-only.
 #[cfg(any(unix, windows))]
 pub mod mirror;
+pub mod mode_scan;
 #[cfg(any(unix, windows))]
 pub mod relay;
 #[cfg(unix)]

@@ -262,6 +262,9 @@ pub struct Ring {
     /// Bumped by every push. The snapshot thread in `iftd` compares it to
     /// the generation it last wrote, so an idle card writes nothing.
     generation: u64,
+    /// The modes the program has on now, read from every byte ever pushed
+    /// (the ring only keeps the last of them). See `mode_scan.rs`.
+    live: crate::backend::mode_scan::ModeScan,
 }
 
 impl Ring {
@@ -272,6 +275,7 @@ impl Ring {
             preamble: Vec::new(),
             trimmed: false,
             generation: 0,
+            live: crate::backend::mode_scan::ModeScan::new(),
         }
     }
 
@@ -282,6 +286,7 @@ impl Ring {
 
     pub fn push(&mut self, bytes: &[u8]) {
         self.generation += 1;
+        self.live.feed(bytes, |_| {});
         if self.preamble.len() < PREAMBLE_BYTES {
             let room = PREAMBLE_BYTES - self.preamble.len();
             self.preamble
@@ -343,7 +348,40 @@ impl Ring {
             out.extend(&self.preamble);
         }
         out.extend(b"\x1b[0m");
+        if self.trimmed {
+            out.extend(self.mode_sync());
+        }
         out.extend(self.buf.iter().copied());
+        out
+    }
+
+    /// The mode switches that make the terminal, after the preamble, be in
+    /// the state the program had where the kept bytes begin. The dropped
+    /// middle may have switched something on or off (`mode_scan.rs`): without
+    /// this a replay left a card on the alternate screen, or without mouse
+    /// reporting, for as long as it lived.
+    fn mode_sync(&self) -> Vec<u8> {
+        use crate::backend::mode_scan::{ModeScan, ALT, TRACKED};
+        let mut pre = ModeScan::new();
+        pre.feed(&self.preamble, |_| {});
+        // The first thing the kept bytes do to each mode says what it was
+        // when they began; a mode they never touch is as it is now.
+        let mut first: std::collections::HashMap<u16, bool> = std::collections::HashMap::new();
+        let mut tail = ModeScan::new();
+        let (a, b) = self.buf.as_slices();
+        for part in [a, b] {
+            tail.feed(part, |c| {
+                first.entry(c.mode).or_insert(c.on);
+            });
+        }
+        let mut out = Vec::new();
+        for mode in std::iter::once(ALT).chain(TRACKED) {
+            let entering = first.get(&mode).map_or(self.live.is_on(mode), |&on| !on);
+            if entering != pre.is_on(mode) {
+                let end = if entering { 'h' } else { 'l' };
+                out.extend(format!("\x1b[?{mode}{end}").bytes());
+            }
+        }
         out
     }
 }
@@ -505,6 +543,71 @@ mod tests {
 
     // Until the ring drops anything the opening bytes are still in it, and
     // sending them again would draw the program's startup twice.
+    // The modes a replay leaves a terminal in, read back off the replay.
+    fn modes_after(replay: &[u8]) -> crate::backend::mode_scan::ModeScan {
+        let mut s = crate::backend::mode_scan::ModeScan::new();
+        s.feed(replay, |_| {});
+        s
+    }
+
+    fn fill(ring: &mut Ring) {
+        for i in 0..40 {
+            ring.push(format!("line {i}\n").as_bytes());
+        }
+    }
+
+    // A pager ran at the start of the session, left the alternate screen
+    // after the ring had dropped that part: the replay must not leave the card
+    // on the alternate screen (card #25: no scrollback, wheel sent as arrows).
+    #[test]
+    fn a_replay_does_not_keep_an_alternate_screen_that_was_left() {
+        let mut ring = Ring::new(64);
+        ring.push(b"\x1b[?1049hpager\n");
+        ring.push(b"\x1b[?1049lprompt\n");
+        fill(&mut ring);
+        assert!(ring.replay().windows(8).any(|w| w == b"\x1b[?1049l"));
+        assert!(!modes_after(&ring.replay()).is_on(crate::backend::mode_scan::ALT));
+    }
+
+    // A full-screen program (a Textual app) that entered at the start and
+    // is still running keeps its alternate screen.
+    #[test]
+    fn a_replay_keeps_an_alternate_screen_that_is_still_on() {
+        let mut ring = Ring::new(64);
+        ring.push(b"\x1b[?1049hfull screen\n");
+        fill(&mut ring);
+        assert!(modes_after(&ring.replay()).is_on(crate::backend::mode_scan::ALT));
+    }
+
+    // Claude Code started from the shell, turned mouse reporting on and
+    // that moment is neither in the opening nor in the kept bytes.
+    #[test]
+    fn a_replay_restores_mouse_reporting_switched_on_in_the_dropped_middle() {
+        let mut ring = Ring::new(64);
+        ring.push(&[b'x'; 9000]);
+        ring.push(b"\n\x1b[?1000;1006h\n");
+        fill(&mut ring);
+        let modes = modes_after(&ring.replay());
+        assert!(modes.is_on(1000) && modes.is_on(1006));
+        assert!(!modes.is_on(1003));
+    }
+
+    // A mode the kept bytes switch on themselves is not set twice.
+    #[test]
+    fn a_replay_leaves_alone_a_mode_the_kept_bytes_set() {
+        let mut ring = Ring::new(64);
+        ring.push(&[b'x'; 9000]);
+        ring.push(b"\n");
+        fill(&mut ring);
+        ring.push(b"\x1b[?2004h");
+        let replay = ring.replay();
+        assert!(!replay.windows(8).any(|w| w == b"\x1b[?2004l"));
+        assert_eq!(
+            replay.windows(8).filter(|w| *w == b"\x1b[?2004h").count(),
+            1
+        );
+    }
+
     #[test]
     fn an_unwrapped_ring_does_not_repeat_the_opening() {
         let mut ring = Ring::new(4096);

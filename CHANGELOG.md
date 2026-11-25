@@ -9,6 +9,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 ### 2026-11-25
 
 - "Canvas: tidy the cards into a block" tidies only the selected cards when two or more are selected, and the whole workspace otherwise. The selected cards are packed starting at the selection's own top-left corner and every other card stays where it is. If the block would land on a card that is not selected, it moves to the nearest free place. A group or split cluster moves as one only when all of it is selected. Cmd+Z puts the cards back.
+- Fixed: after the app restarted, a card running a long Claude Code session could lose its scrollback: the mouse wheel was sent to the program as arrow keys ("scroll wheel is sending arrow keys") and PgUp/PgDn did nothing. A card now comes back in the screen mode and with the mouse reporting its program had. Cards that already have the problem get the fix when you close and reopen them.
 - New debug command "Debug: scatter the cards over the canvas" throws the cards of the workspace about at random, to have a mess to tidy. Cmd+Z puts them back.
 - Fixed: tidy twice swapped some cards and left others in place. The block now fills row by row in the order you read the cards, so a second tidy changes nothing.
 - Fixed: tidy left too much space between cards that are not the default size. Cards are now packed exactly one gap apart (`cards.gap`).
