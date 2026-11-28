@@ -53,10 +53,35 @@ impl Model {
 
     /// Takes every selected card to the default size of `cards.width` and
     /// `cards.height` (else from the window), reflowed so nothing overlaps.
-    /// `Fraction::Full` acts on the one active card; this acts on all.
+    /// The picker's fraction rows act on all of a multi-selection too
+    /// (`resize_selection_to_fraction`); this one needs no fraction.
     pub fn reset_selection_to_default_size(&mut self) {
         let target = Target::Size(self.default_size());
         self.reflow_selection(Some(target), "already the default size");
+    }
+
+    /// A row of the size picker (Full, Half, Quarter, Double...) for a
+    /// SELECTION of two or more cards: every selected card takes that size,
+    /// reflowed like "Default size". A fraction's size does not depend on the
+    /// card it is applied to, so it is one `Target::Size`. One card keeps the
+    /// corner-anchored `resize_active`.
+    pub fn resize_selection_to_fraction(
+        &mut self,
+        w: crate::resize::Fraction,
+        h: crate::resize::Fraction,
+    ) {
+        let at = Rect {
+            x: 0.,
+            y: 0.,
+            w: 0.,
+            h: 0.,
+        };
+        let sized = crate::resize::sized(at, self.default_size(), w, h, self.gap());
+        let size = crate::grid::Size {
+            w: sized.w,
+            h: sized.h,
+        };
+        self.reflow_selection(Some(Target::Size(size)), "already that size");
     }
 
     /// "Copy size": remembers the focused card's width and height.

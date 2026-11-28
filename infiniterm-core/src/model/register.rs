@@ -6987,6 +6987,28 @@ mod tests {
             .is_some_and(|n| n.contains("already the default size")));
     }
 
+    // The picker's "Full: the default size" (and the other fraction rows)
+    // acted on the one active card, so with several selected only one grew.
+    #[test]
+    fn a_size_row_of_the_picker_takes_every_selected_card_in_one_undo_step() {
+        let mut h = Harness::new();
+        let ids = six_selected(&mut h);
+        h.m.palette_run(Source::Sizes, "quarter");
+        let quarter: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        let default = h.m.default_size();
+        assert!(quarter.iter().all(|r| r.w < default.w && r.h < default.h));
+        assert!(none_overlap(&h));
+        h.m.palette_run(Source::Sizes, "full");
+        for id in &ids {
+            let r = rect_of(&h, id);
+            assert_eq!((r.w, r.h), (default.w, default.h), "{id}");
+        }
+        assert!(none_overlap(&h));
+        h.run("layout.undo");
+        let back: Vec<_> = ids.iter().map(|i| rect_of(&h, i)).collect();
+        assert_eq!(back, quarter, "one step");
+    }
+
     #[test]
     fn default_size_works_for_one_card_and_is_a_picker_row() {
         let mut h = Harness::new();

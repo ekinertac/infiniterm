@@ -1438,7 +1438,11 @@ impl Model {
             },
             Source::Sizes => {
                 if let Some((_, _, w, h)) = SIZES.iter().find(|(sid, ..)| *sid == id) {
-                    self.resize_active(*w, *h);
+                    if self.selected().len() >= 2 {
+                        self.resize_selection_to_fraction(*w, *h);
+                    } else {
+                        self.resize_active(*w, *h);
+                    }
                 } else if id == super::window_fit_cmd::WINDOW_ROW.0 {
                     self.resize_to_window();
                 } else if id == super::window_fit_cmd::DEFAULT_ROW.0 {
