@@ -6,7 +6,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
-## 0.6.20 (build 1869), 2026-11-30
+## 0.6.20 (build 1875), 2026-11-30
 
 ### 2026-11-26
 

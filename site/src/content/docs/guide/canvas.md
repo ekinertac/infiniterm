@@ -32,7 +32,7 @@ Drag a card by its top edge or its label. The card stays put while an outline fo
 
 `Cmd Ctrl Alt` + arrow slides the card that way into the next gap, which closes the space a resize (`Cmd Alt S`) leaves. The card stops one gutter short of the next card in line, or on the next grid slot when nothing is there, and never overlaps. `Cmd Z` undoes it.
 
-`Cmd Alt S` opens the size list. Full, Half, Quarter and Double resize the focused card. Three rows at the end act on every selected card (or on the focused card when none is selected). Each command is also in the palette and has an id for `ift run`.
+`Cmd Alt S` opens the size list. Full, Half, Quarter and Double resize the focused card from its top-left corner, if that space is free. With two or more cards selected, they resize every selected card and place them like the rows below. Three rows at the end act on every selected card (or on the focused card when none is selected). Each of those three is also in the palette and has an id for `ift run`.
 
 - **Resize to window** (`card.size.window`). Each card keeps its width and takes the window's proportions, so a portrait card from a joined host becomes a landscape card.
 - **Default size** (`card.size.default`). Each card goes back to `cards.width` by `cards.height`. Without those settings, it takes the window's shape.
@@ -53,7 +53,9 @@ A pasted card is placed like the rows above: it usually keeps its top-left corne
 
 `Cmd Z` and `Cmd Shift Z` undo and redo on the canvas: a move, swap, resize or a closed card. Undo never closes a card you opened. Inside an editor they are the buffer's.
 
-Canvas: tidy, in the palette, packs the cards back onto the grid in reading order, a gutter apart. A group or a split pair moves as one block and keeps its inside arrangement. `Cmd Z` scatters them again.
+Canvas: tidy, in the palette, packs the cards into a block, row by row in reading order, exactly one gap apart. The block starts on the grid near the cards' own top-left corner. With two or more cards selected, it packs only those and leaves the others where they are; if the block would land on one of them, it moves to the nearest free place. A group or a split pair moves as one block and keeps its inside arrangement (with a selection, only when all of it is selected). `Cmd Z` puts the cards back.
+
+To make a mess to try it on, the palette has "Debug: scatter the cards over the canvas".
 
 ## Zoom
 
