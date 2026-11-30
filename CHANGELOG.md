@@ -6,6 +6,12 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+## 0.6.20 (build 1869), 2026-11-30
+
+### 2026-11-26
+
+- A phone or other `ift join` window no longer freezes on a card while the Mac window is minimised, on another Space or covered by other windows. Before, the card's terminal stopped updating there (and in the snapshot a rejoin received) until the Mac window came back, though its state colour still changed.
+
 ### 2026-11-25
 
 - "Canvas: tidy the cards into a block" tidies only the selected cards when two or more are selected, and the whole workspace otherwise. The selected cards are packed starting at the selection's own top-left corner and every other card stays where it is. If the block would land on a card that is not selected, it moves to the nearest free place. A group or split cluster moves as one only when all of it is selected. Cmd+Z puts the cards back.
@@ -14,6 +20,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 - New debug command "Debug: scatter the cards over the canvas" throws the cards of the workspace about at random, to have a mess to tidy. Cmd+Z puts them back.
 - Fixed: tidy twice swapped some cards and left others in place. The block now fills row by row in the order you read the cards, so a second tidy changes nothing.
 - Fixed: tidy left too much space between cards that are not the default size. Cards are now packed exactly one gap apart (`cards.gap`).
+- The Linux installer's closing message no longer tells you to run it again to update: it says the app updates itself, and that only a host running `ift serve` with no window needs the installer again.
 
 ## 0.6.19 (build 1860), 2026-11-25
 
