@@ -66,4 +66,4 @@ If this policy changes, the new version will be posted at this address with a ne
 
 ## Contact
 
-Questions about privacy: tarikkavaz@gmail.com
+Questions about privacy: ios@infiniterm.app

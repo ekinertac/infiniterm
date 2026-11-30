@@ -36,4 +36,4 @@ No account, no analytics, no tracking. See the [privacy policy](/ios/privacy/).
 
 ## Contact
 
-Questions, bugs and ideas: tarikkavaz@gmail.com
+Questions, bugs and ideas: ios@infiniterm.app
