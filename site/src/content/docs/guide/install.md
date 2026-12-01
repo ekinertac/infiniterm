@@ -43,11 +43,22 @@ On Windows `ift` already works inside every card, with no setup: the app puts it
 
 There is a Windows download for people who want to try it. Windows is experimental and not a supported platform: infiniterm is macOS only for now.
 
+With [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add infiniterm https://github.com/ekinertac/scoop-bucket
+scoop install infiniterm/infiniterm
+```
+
+This adds an infiniterm shortcut to the Start menu and puts `ift` on your `PATH`. To update, close the app and run `scoop update`, then `scoop update infiniterm`.
+
+Without Scoop:
+
 1. Download the zip with `x86_64` in its name from the [latest release](https://github.com/ekinertac/infiniterm/releases/latest). The zip with `arm64` in its name is for the Mac.
 2. Unzip it and run `infiniterm.exe`.
 3. The build is not signed, so Windows SmartScreen warns on the first run. Choose "More info", then "Run anyway".
 
-It was tested on Windows 11 only. It does not update itself: download the next zip to update. It needs no Visual C++ Redistributable. There is no browser card yet; a browser card says so. `ift serve` does not run on Windows. A Mac can join the app's terminal cards with `ift join <host> --ift C:/path/ift.exe`, see [Servers](../servers/#joining-a-canvas-that-already-exists).
+It was tested on Windows 11 only. The app does not update itself on Windows: use Scoop, or download the next zip. It needs no Visual C++ Redistributable. There is no browser card yet; a browser card says so. `ift serve` does not run on Windows. A Mac can join the app's terminal cards with `ift join <host> --ift C:/path/ift.exe`, see [Servers](../servers/#joining-a-canvas-that-already-exists).
 
 ## Linux (experimental)
 

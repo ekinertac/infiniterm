@@ -58,3 +58,5 @@ fi
 gh release view "$tag" --repo "$repo" >/dev/null 2>&1 || fail "no release $tag on $repo; publish the Mac release first"
 gh release upload "$tag" --repo "$repo" --clobber "$zip" "$manifest"
 echo "publish-windows: $name and latest-windows.json are on $tag (unsigned, experimental; say so in the release notes)"
+# Scoop follows the release, as the Homebrew cask follows the Mac's.
+tools/bump-scoop.sh "$manifest"
