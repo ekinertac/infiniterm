@@ -37,7 +37,7 @@ When it is on, the relay stores:
 - **Your device's push token** (from Apple) and whether it is a test or a release build, so the relay can deliver notifications through Apple.
 - **The widget's push token**, so the widget can be refreshed while the app is closed.
 - **A read key**, a random secret that only your iPhone holds, so that only your phone can read back the card list below.
-- **The last card list from each host:** card names, workspace names, their state (waiting, failed, done) and the time, plus the host's computer name. Each list is kept for up to 24 hours and is replaced whenever that host sends a new one.
+- **The last card list from each host:** card names (the name you gave a card, or else its agent session or folder name), workspace names, their state (waiting, failed, done) and the time, plus the host's computer name. Each list is kept for up to 24 hours and is replaced whenever that host sends a new one.
 
 The relay sees card and workspace names while it delivers a notification. These are not end-to-end encrypted: they are protected by HTTPS on the way to the relay and from the relay to Apple, but the relay itself can read them. The relay does not log notification contents.
 
@@ -66,4 +66,4 @@ If this policy changes, the new version will be posted at this address with a ne
 
 ## Contact
 
-Questions about privacy: tarikkavaz@gmail.com
+Questions about privacy: ios@infiniterm.app

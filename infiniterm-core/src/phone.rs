@@ -444,6 +444,9 @@ pub fn gate_args(words: &[String]) -> Result<Vec<String>, String> {
         // nothing and read nothing. A workspace is named by id here.
         ["move", card, ws] => valid_card(card) && valid_card(ws),
         ["card", "protect", card, "on" | "off"] => valid_card(card),
+        // A card this Mac closed back on the canvas: it reopens what was
+        // there, with the directory and the session it had.
+        ["card", "reopen"] => true,
         // Saved workspaces (#790). `save` is the phone's one write on this
         // Mac, and it lands only in the saved-workspaces folder: the name
         // goes through `file_stem`, which keeps it there.
@@ -808,6 +811,8 @@ mod tests {
         assert!(ok(&["card", "protect", "7", "off"]));
         assert!(!ok(&["card", "protect", "7"]));
         assert!(!ok(&["card", "mask", "7", "on"]));
+        assert!(ok(&["card", "reopen"]));
+        assert!(!ok(&["card", "reopen", "7"]));
         assert!(ok(&["workspace", "saved"]));
         assert!(ok(&["workspace", "saved", "--nul"]));
         assert!(ok(&["workspace", "save", "3f2a-b9", "my site"]));

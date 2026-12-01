@@ -9,7 +9,7 @@ use super::{
     TextTransform, UndoStep, LAYOUT_UNDO_DEPTH,
 };
 use super::{ChangeAct, FilesJob, FindToggle, SpellAct, TerminalAction, TreeAct};
-use crate::card_label::{card_label, tilde_path, Labelled};
+use crate::card_label::{card_label, push_label, tilde_path, Labelled};
 use crate::config::{BROWSER_ZOOM_MAX, BROWSER_ZOOM_MIN};
 use crate::grid::{snap_rect, Point, Rect, HALF_CELL};
 use crate::ift::{diff_plan, open_plan, transcript_plan, PathKind};
@@ -154,27 +154,33 @@ impl Model {
     }
 
     pub fn label_of(&self, card: &Card) -> String {
-        card_label(
-            &Labelled {
-                title: &card.title,
-                // Only an agent's title is trusted: a card running Claude
-                // Code or Pi has a transcript or a saved session, and that
-                // title IS the session's name. A plain shell's title is its
-                // own idea of the directory or the last command, which is
-                // what the label already says better.
-                session: card
-                    .runs_agent()
-                    .then_some(card.osc_title.as_deref())
-                    .flatten(),
-                proc: card.proc.as_deref(),
-                cwd: &card.cwd,
-                path: card.path.as_deref(),
-                kind: Some(card.kind),
-                url: card.url.as_deref(),
-                root: card.root.as_deref(),
-            },
-            &self.home,
-        )
+        card_label(&Self::labelled(card), &self.home)
+    }
+
+    /// `label_of` for a push leaving the Mac (`card_label::push_label`).
+    pub fn push_label_of(&self, card: &Card) -> String {
+        push_label(&Self::labelled(card), &self.home)
+    }
+
+    fn labelled(card: &Card) -> Labelled<'_> {
+        Labelled {
+            title: &card.title,
+            // Only an agent's title is trusted: a card running Claude
+            // Code or Pi has a transcript or a saved session, and that
+            // title IS the session's name. A plain shell's title is its
+            // own idea of the directory or the last command, which is
+            // what the label already says better.
+            session: card
+                .runs_agent()
+                .then_some(card.osc_title.as_deref())
+                .flatten(),
+            proc: card.proc.as_deref(),
+            cwd: &card.cwd,
+            path: card.path.as_deref(),
+            kind: Some(card.kind),
+            url: card.url.as_deref(),
+            root: card.root.as_deref(),
+        }
     }
 
     /// `inherit` decides whether the new card joins the active card's group.
@@ -1004,17 +1010,28 @@ impl Model {
     /// A closed card back on the canvas: where it was if that space is
     /// still free, else beside whatever is there now (the old rect is a
     /// preference, not a claim). `card.reopen` and an undone close share it.
-    pub fn reopen_card(&mut self, mut card: Card) {
+    pub fn reopen_card(&mut self, card: Card) {
+        let ws = self.active_workspace.clone().unwrap_or_default();
+        let Some(id) = self.place_reopened(card, &ws) else {
+            return;
+        };
+        self.set_focus(Some(&id));
+        self.reveal_focused();
+    }
+
+    /// The placement half of `reopen_card`: `card` back on workspace `ws`,
+    /// with no focus and no view change, so `ift card reopen` can put a card
+    /// back without moving this Mac's view. None when it is already back.
+    pub(super) fn place_reopened(&mut self, mut card: Card, ws: &str) -> Option<String> {
         // Already back (Alt+T reopened it, then an undo step names it too):
         // a second copy would be a twin on one session.
         if self.card(&card.id).is_some() {
-            return;
+            return None;
         }
         // A joined window waits for the host to have it again (#609).
         self.unconfirmed_closed.retain(|(id, _)| *id != card.id);
         self.note_unconfirmed_new(&card.id);
-        let ws = self.active_workspace.clone().unwrap_or_default();
-        card.workspace_id = ws.clone();
+        card.workspace_id = ws.to_string();
         let taken: Vec<Rect> = self
             .cards
             .iter()
@@ -1022,7 +1039,7 @@ impl Model {
             .map(|c| c.rect)
             .collect();
         if taken.iter().any(|r| rects_overlap(*r, card.rect)) {
-            card.rect = self.next_slot(None, &[], &ws);
+            card.rect = self.next_slot(None, &[], ws);
         }
         let id = card.id.clone();
         // A group that was dissolved while the card was away is not a group.
@@ -1041,9 +1058,8 @@ impl Model {
         }
         self.unpark(&mut card);
         self.cards.push(card);
-        self.set_focus(Some(&id));
-        self.reveal_focused();
         self.dirty_layout = true;
+        Some(id)
     }
 
     /// The ghost of a dragged card, snapped to the grid's nearest slot of

@@ -6,6 +6,11 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-01
+
+- `ift card reopen` reopens the last closed card on the workspace it was closed from, without moving the view. The iPhone app can use it to bring back a card closed by mistake.
+- Notifications (ntfy and the iPhone app) name a card you never renamed the way the card does, for example by its Claude session or its folder, instead of only by its number.
+
 ## 0.6.20 (build 1875), 2026-11-30
 
 ### 2026-11-26
