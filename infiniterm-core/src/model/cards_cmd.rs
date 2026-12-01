@@ -9,7 +9,7 @@ use super::{
     TextTransform, UndoStep, LAYOUT_UNDO_DEPTH,
 };
 use super::{ChangeAct, FilesJob, FindToggle, SpellAct, TerminalAction, TreeAct};
-use crate::card_label::{card_label, tilde_path, Labelled};
+use crate::card_label::{card_label, push_label, tilde_path, Labelled};
 use crate::config::{BROWSER_ZOOM_MAX, BROWSER_ZOOM_MIN};
 use crate::grid::{snap_rect, Point, Rect, HALF_CELL};
 use crate::ift::{diff_plan, open_plan, transcript_plan, PathKind};
@@ -154,27 +154,33 @@ impl Model {
     }
 
     pub fn label_of(&self, card: &Card) -> String {
-        card_label(
-            &Labelled {
-                title: &card.title,
-                // Only an agent's title is trusted: a card running Claude
-                // Code or Pi has a transcript or a saved session, and that
-                // title IS the session's name. A plain shell's title is its
-                // own idea of the directory or the last command, which is
-                // what the label already says better.
-                session: card
-                    .runs_agent()
-                    .then_some(card.osc_title.as_deref())
-                    .flatten(),
-                proc: card.proc.as_deref(),
-                cwd: &card.cwd,
-                path: card.path.as_deref(),
-                kind: Some(card.kind),
-                url: card.url.as_deref(),
-                root: card.root.as_deref(),
-            },
-            &self.home,
-        )
+        card_label(&Self::labelled(card), &self.home)
+    }
+
+    /// `label_of` for a push leaving the Mac (`card_label::push_label`).
+    pub fn push_label_of(&self, card: &Card) -> String {
+        push_label(&Self::labelled(card), &self.home)
+    }
+
+    fn labelled(card: &Card) -> Labelled<'_> {
+        Labelled {
+            title: &card.title,
+            // Only an agent's title is trusted: a card running Claude
+            // Code or Pi has a transcript or a saved session, and that
+            // title IS the session's name. A plain shell's title is its
+            // own idea of the directory or the last command, which is
+            // what the label already says better.
+            session: card
+                .runs_agent()
+                .then_some(card.osc_title.as_deref())
+                .flatten(),
+            proc: card.proc.as_deref(),
+            cwd: &card.cwd,
+            path: card.path.as_deref(),
+            kind: Some(card.kind),
+            url: card.url.as_deref(),
+            root: card.root.as_deref(),
+        }
     }
 
     /// `inherit` decides whether the new card joins the active card's group.

@@ -532,7 +532,7 @@ impl Model {
             .iter()
             .filter_map(|c| {
                 let card = self.cards.iter().find(|k| k.id == c.card_id)?;
-                Some(pn::message(card.number, &card.title, c.state))
+                Some(pn::message(card.number, &self.push_label_of(card), c.state))
             })
             .collect();
         let alerts: Vec<_> = passing
@@ -541,7 +541,7 @@ impl Model {
                 let card = self.cards.iter().find(|k| k.id == c.card_id)?;
                 Some(pn::RelayAlert {
                     number: card.number,
-                    card: card.title.clone(),
+                    card: self.push_label_of(card),
                     workspace: ws_name(&card.workspace_id),
                     state: c.state,
                 })
@@ -554,7 +554,7 @@ impl Model {
             .map(|c| pn::ColouredCard {
                 id: c.id.clone(),
                 number: c.number,
-                card: c.title.clone(),
+                card: self.push_label_of(c),
                 workspace: ws_name(&c.workspace_id),
                 state: c.agent,
                 // For a card already coloured at startup this is the first tick
@@ -2082,6 +2082,29 @@ mod agent_states_text_tests {
         assert_eq!(alert.workspace, ws_name);
         assert_eq!(cards.len(), 2);
         assert!(cards.iter().all(|c| c.workspace == ws_name));
+    }
+
+    // An unnamed card goes out under its label, the way the Mac shows it, not
+    // as an empty title the phone can only call by number; a directory goes
+    // as its last segment.
+    #[test]
+    fn push_tick_names_an_unnamed_card_by_its_label() {
+        let (mut m, a) = one_card();
+        m.app_active = false;
+        let card = m.card_mut(&a).unwrap();
+        card.title.clear();
+        card.cwd = "/srv/work/acme".into();
+        card.agent = AgentState::Working;
+        m.push_tick(0.0);
+        m.card_mut(&a).unwrap().agent = AgentState::Failed;
+        m.push_tick(1.0);
+        let effects = m.effects.clone();
+        let number = m.card_mut(&a).unwrap().number;
+        assert_eq!(pushes(&mut m)[0].title, format!("#{number} acme"));
+        m.effects = effects;
+        let got = relays(&mut m);
+        assert_eq!(got[0].0.as_ref().expect("an alert").card, "acme");
+        assert_eq!(got[0].1[0].card, "acme");
     }
 
     // #655: the phone's list follows `notify.*`. A state whose switch is off

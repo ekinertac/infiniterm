@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-01
+
+- Notifications (ntfy and the iPhone app) name a card you never renamed the way the card does, for example by its Claude session or its folder, instead of only by its number.
+
 ## 0.6.20 (build 1875), 2026-11-30
 
 ### 2026-11-26
