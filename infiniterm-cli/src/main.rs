@@ -153,6 +153,9 @@ ift — drive infiniterm from a shell
   ift card protect <card> on|off
                              lock a card against closing, or unlock it,
                              without focusing it
+  ift card reopen            reopen the last closed card on the workspace it
+                             was closed from, without focusing it; prints
+                             its id
   ift workspace saved [--nul]
                              the saved workspaces' names, one per line (each
                              ended by a NUL byte with --nul); needs no app

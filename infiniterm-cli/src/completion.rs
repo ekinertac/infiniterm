@@ -181,7 +181,7 @@ _ift() {
     'close:close a card'
     'clear-state:clear a card'\''s state colour'
     'move:move a card to another workspace'
-    'card:lock a card: card protect <card> on|off'
+    'card:card protect <card> on|off, or card reopen'
     'run:run a registered command by id'
     'omni:what the omnibox would show for a term'
     'commands:every command the app registers, with its key'
@@ -227,9 +227,9 @@ _ift() {
       esac ;;
     card)
       case $CURRENT in
-        3) _values 'card verb' protect ;;
-        4) _ift_cards ;;
-        5) _values 'state' on off ;;
+        3) _values 'card verb' protect reopen ;;
+        4) [[ $words[3] == protect ]] && _ift_cards ;;
+        5) [[ $words[3] == protect ]] && _values 'state' on off ;;
       esac ;;
     run) (( CURRENT == 3 )) && _ift_command_ids ;;
     diff) _files -/ ;;

@@ -94,6 +94,28 @@ impl Model {
         Ok(())
     }
 
+    /// `ift card reopen`: the palette's `card.reopen` (the last closed card,
+    /// its parked session adopted if it is still running), but back on the
+    /// workspace it was closed from while that workspace exists, else the one
+    /// on screen, and without focusing it, so a card closed on the phone in a
+    /// workspace this Mac is not showing comes back there and the Mac's view
+    /// stays. The reopened card's id, for the caller to open.
+    fn ift_reopen(&mut self) -> Result<String, String> {
+        let card = self.closed.pop().ok_or("nothing to reopen")?;
+        // Reopened by hand: the close leaves the trail, or a later Cmd+Z
+        // would reopen it a second time (as `card.reopen` does).
+        let id = card.id.clone();
+        self.layout_undo
+            .retain(|s| !matches!(s, super::UndoStep::Closed(c) if c.id == id));
+        let ws = if self.workspaces.iter().any(|w| w.id == card.workspace_id) {
+            card.workspace_id.clone()
+        } else {
+            self.active_workspace.clone().unwrap_or_default()
+        };
+        self.place_reopened(card, &ws)
+            .ok_or_else(|| "that card is already open".to_string())
+    }
+
     /// `ift workspace save <workspace> <name> [--replace]` and `ift workspace
     /// open <name>` (#790) against the saved workspaces in `dir`. Save names
     /// any workspace, not only the one on screen, and writes the file here,
@@ -510,12 +532,18 @@ impl Model {
             // `ift card protect <card> on|off` (#792): the palette's
             // `card.protect` for one named card, without focusing it. On or
             // off is always said, so a caller never toggles a state it has
-            // not seen.
+            // not seen. `ift card reopen`: see `ift_reopen`.
             "card" => {
                 let (target, on) = match req.args.as_slice() {
+                    [verb] if verb == "reopen" => {
+                        return match self.ift_reopen() {
+                            Ok(id) => ok(id),
+                            Err(e) => err(&e),
+                        }
+                    }
                     [verb, card, state] if verb == "protect" && state == "on" => (card, true),
                     [verb, card, state] if verb == "protect" && state == "off" => (card, false),
-                    _ => return err("card takes: protect <card> on|off"),
+                    _ => return err("card takes: protect <card> on|off, or reopen"),
                 };
                 let Some(id) = self.resolve_card_ref(target) else {
                     return err(&format!("no card {target}"));
@@ -969,6 +997,44 @@ mod tests {
         assert!(!ask(&mut m, "card", &["protect", &a, "yes"]).ok);
         assert!(!ask(&mut m, "card", &["protect", "999", "on"]).ok);
         assert!(!ask(&mut m, "card", &["mask", &a, "on"]).ok);
+    }
+
+    // `ift card reopen` puts the last closed card back on the workspace it
+    // was closed from, not the one on screen, answers with its id, and
+    // leaves this Mac's view and focus alone.
+    #[test]
+    fn card_reopen_puts_the_last_closed_card_back_where_it_was() {
+        let (mut m, a, b) = two_cards();
+        let here = m.active_workspace.clone().unwrap();
+        let there = m.add_workspace(Some("there"));
+        m.close_card(&b, false);
+        assert!(m.card(&b).is_none());
+        m.show_workspace(&there);
+        let focused = m.selection.focused_id.clone();
+
+        let r = ask(&mut m, "card", &["reopen"]);
+        assert!(r.ok, "{}", r.text);
+        assert_eq!(r.text, b);
+        assert_eq!(m.card(&b).unwrap().workspace_id, here);
+        assert_eq!(m.active_workspace.as_deref(), Some(there.as_str()));
+        assert_eq!(m.selection.focused_id, focused);
+        assert!(
+            !m.layout_undo
+                .iter()
+                .any(|s| matches!(s, super::super::UndoStep::Closed(c) if c.id == b)),
+            "a Cmd+Z must not reopen it a second time"
+        );
+
+        // A workspace that is gone: the one on screen takes the card.
+        m.close_card(&a, false);
+        m.closed.last_mut().unwrap().workspace_id = "gone".into();
+        assert!(ask(&mut m, "card", &["reopen"]).ok);
+        assert_eq!(m.card(&a).unwrap().workspace_id, there);
+
+        let none = ask(&mut m, "card", &["reopen"]);
+        assert!(!none.ok);
+        assert!(none.text.contains("nothing to reopen"));
+        assert!(!ask(&mut m, "card", &["reopen", &a]).ok);
     }
 
     // #790: `ift workspace save` writes the named workspace (not the one on
