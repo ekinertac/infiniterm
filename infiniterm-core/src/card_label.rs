@@ -152,6 +152,20 @@ pub fn card_label(card: &Labelled, home: &str) -> String {
     tilde_path(card.cwd, home)
 }
 
+/// The name a push carries off the Mac (ntfy, the phone relay): the card's
+/// label, except that a directory goes as its last segment. The relay keeps
+/// names for up to a day and the whole path is more than a banner needs; the
+/// phone already names a card by that last segment from its own copy of the
+/// layout, so the card reads the same whether the app or a push filled it.
+pub fn push_label(card: &Labelled, home: &str) -> String {
+    let label = card_label(card, home);
+    if label == tilde_path(card.cwd, home) {
+        last_segment(&label).to_string()
+    } else {
+        label
+    }
+}
+
 /// Splits a label so the last path segment can be kept when the card is too
 /// narrow for the whole thing: the head ellipsises, the tail never does.
 /// Exists because the obvious CSS for a left-hand ellipsis (`direction:
@@ -209,6 +223,39 @@ mod tests {
             ..session
         };
         assert_eq!(card_label(&no_agent, HOME), "claude");
+    }
+
+    // A push names the card as the label does, but a directory only by its
+    // last segment: no home paths leave the Mac in a push.
+    #[test]
+    fn a_push_label_keeps_names_and_shortens_only_a_directory() {
+        assert_eq!(push_label(&card(), HOME), "api");
+        assert_eq!(
+            push_label(
+                &Labelled {
+                    cwd: HOME,
+                    ..card()
+                },
+                HOME
+            ),
+            "~"
+        );
+        let agent = Labelled {
+            session: Some("porting the omnibox"),
+            proc: Some("claude"),
+            ..card()
+        };
+        assert_eq!(push_label(&agent, HOME), "porting the omnibox");
+        let named = Labelled {
+            title: "~/my/notes",
+            ..card()
+        };
+        assert_eq!(push_label(&named, HOME), "~/my/notes");
+        let shell = Labelled {
+            proc: Some("cargo"),
+            ..card()
+        };
+        assert_eq!(push_label(&shell, HOME), "cargo");
     }
 
     fn kind<'a>(kind: CardKind, path: Option<&'a str>) -> Labelled<'a> {
