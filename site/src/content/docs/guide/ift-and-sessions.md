@@ -105,6 +105,7 @@ These work without moving the view, and the iPhone app uses them too.
 ift move 7 Notes                  # card 7 goes to the workspace named Notes; you stay where you are
 ift card protect 7 on             # lock card 7 (off unlocks it), as Cmd Shift L does
 ift clear-state 7                 # clear card 7's state colour, as "Card: clear the state colour" does
+ift card reopen                   # reopen the last closed card where it was, as Cmd Shift T does
 ift workspace saved               # the saved workspaces
 ift workspace save Notes plan-a   # save the workspace Notes under the name plan-a
 ift workspace open plan-a         # open a saved workspace as a new workspace
