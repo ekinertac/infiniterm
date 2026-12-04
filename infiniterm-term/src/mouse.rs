@@ -66,6 +66,22 @@ pub fn motion(button: MouseButton, col: usize, row: usize, mods: Mods, sgr: bool
     report(code(button, mods, true), col, row, sgr, false)
 }
 
+/// A hover: the pointer moved with no button held, which only a program in
+/// mode 1003 wants. Button code 3 ("none") with the motion bit.
+pub fn hover(col: usize, row: usize, mods: Mods, sgr: bool) -> Vec<u8> {
+    let mut c = 3 + MOTION_BIT;
+    if mods.shift {
+        c += MOD_SHIFT_BIT;
+    }
+    if mods.alt {
+        c += MOD_ALT_BIT;
+    }
+    if mods.ctrl {
+        c += MOD_CTRL_BIT;
+    }
+    report(c, col, row, sgr, false)
+}
+
 fn report(code: u8, col: usize, row: usize, sgr: bool, released: bool) -> Vec<u8> {
     if sgr {
         format!(
@@ -105,6 +121,17 @@ mod tests {
             press(MouseButton::Right, 0, 0, Mods { ctrl: true, ..m }, true),
             b"\x1b[<18;1;1M".to_vec()
         );
+    }
+
+    #[test]
+    fn a_hover_is_button_three_with_the_motion_bit() {
+        let m = Mods::default();
+        assert_eq!(hover(4, 2, m, true), b"\x1b[<35;5;3M".to_vec());
+        assert_eq!(
+            hover(0, 0, Mods { shift: true, ..m }, true),
+            b"\x1b[<39;1;1M".to_vec()
+        );
+        assert_eq!(hover(0, 0, m, false), vec![0x1b, b'[', b'M', 67, 33, 33]);
     }
 
     #[test]

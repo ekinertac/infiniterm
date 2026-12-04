@@ -889,8 +889,21 @@ impl Grid {
         self.term.mode().contains(TermMode::SGR_MOUSE)
     }
 
+    /// Whether a program wants the pointer's motion while a button is held:
+    /// mode 1002, or 1003 (any motion), which includes it. Claude Code's
+    /// fullscreen mode sends 1000, 1002, 1003 and 1006 in that order and
+    /// alacritty keeps only the last mouse mode, so the grid holds 1003 alone:
+    /// asking only for 1002 here sent no drag at all (#389).
     pub fn mouse_drag(&self) -> bool {
-        self.term.mode().contains(TermMode::MOUSE_DRAG)
+        self.term
+            .mode()
+            .intersects(TermMode::MOUSE_DRAG | TermMode::MOUSE_MOTION)
+    }
+
+    /// Whether a program wants the pointer's motion with no button held
+    /// (mode 1003), a hover.
+    pub fn mouse_hover(&self) -> bool {
+        self.term.mode().contains(TermMode::MOUSE_MOTION)
     }
 
     pub fn app_cursor(&self) -> bool {
@@ -1848,5 +1861,23 @@ mod tests {
         assert!(!g.wants_mouse());
         g.advance(b"\x1b[?1000h\x1b[?1006h");
         assert!(g.wants_mouse());
+    }
+
+    // Claude Code's fullscreen mode: 1000, 1002, 1003, 1006 in that order.
+    // The grid keeps only the last mouse mode, so a drag must be wanted by
+    // 1003 too, and a hover only by 1003 (#389).
+    #[test]
+    fn any_motion_mode_wants_drags_and_hovers() {
+        let mut g = Grid::new(10, 3, 100);
+        g.advance(b"\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h");
+        assert!(g.wants_mouse() && g.sgr_mouse());
+        assert!(g.mouse_drag(), "drags reach a program in mode 1003");
+        assert!(g.mouse_hover());
+        let mut g = Grid::new(10, 3, 100);
+        g.advance(b"\x1b[?1002h\x1b[?1006h");
+        assert!(g.mouse_drag() && !g.mouse_hover(), "1002 is drags only");
+        let mut g = Grid::new(10, 3, 100);
+        g.advance(b"\x1b[?1000h");
+        assert!(!g.mouse_drag() && !g.mouse_hover(), "1000 is clicks only");
     }
 }

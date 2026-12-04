@@ -189,6 +189,9 @@ pub struct TerminalBody {
     hover: Option<(usize, usize)>,
     /// A button held for a drag the program is following.
     dragging: Option<MouseButton>,
+    /// The cell last reported as a hover to a program in mouse mode 1003, so
+    /// a report goes out once per cell, as xterm sends it, not once per pixel.
+    hover_reported: Option<(usize, usize)>,
     scale: f64,
     cols: usize,
     rows: usize,
@@ -375,6 +378,7 @@ impl TerminalBody {
             link_spans: vec![],
             hover: None,
             dragging: None,
+            hover_reported: None,
             scale: 1.,
             cols,
             fixed_cells: None,
@@ -1735,6 +1739,13 @@ impl CardBody for TerminalBody {
             if self.grid.mouse_drag() {
                 let sgr = self.grid.sgr_mouse();
                 self.write(mouse::motion(b, col, row, Self::mods(modifiers), sgr));
+            }
+        } else if self.grid.mouse_hover() && !modifiers.platform {
+            // Cmd is this app's link hover, not the program's.
+            if self.hover_reported != Some((col, row)) {
+                self.hover_reported = Some((col, row));
+                let sgr = self.grid.sgr_mouse();
+                self.write(mouse::hover(col, row, Self::mods(modifiers), sgr));
             }
         }
     }
