@@ -33,7 +33,7 @@ use infiniterm_core::ift::{open_plan, PathKind};
 use infiniterm_core::links::{find_links_in, merge_hyperlinks, Found, LinkKind};
 use infiniterm_core::links_fs::path_kinds;
 use infiniterm_term::grid::{CursorKind, Frame, Grid, SelectKind, TermEvent, SPACER};
-use infiniterm_term::keys::{encode, encode_with, paste, Key};
+use infiniterm_term::keys::{encode, encode_with, focus_report, paste, Key};
 use infiniterm_term::mouse::{self, Mods, MouseButton};
 use infiniterm_term::palette::Palette;
 
@@ -192,6 +192,10 @@ pub struct TerminalBody {
     /// The cell last reported as a hover to a program in mouse mode 1003, so
     /// a report goes out once per cell, as xterm sends it, not once per pixel.
     hover_reported: Option<(usize, usize)>,
+    /// Whether the card had the keyboard (and the window was active) at the
+    /// last paint: a change is reported to a program in focus mode 1004.
+    /// `None` until the first paint, which reports nothing.
+    focus_reported: Option<bool>,
     scale: f64,
     cols: usize,
     rows: usize,
@@ -379,6 +383,7 @@ impl TerminalBody {
             hover: None,
             dragging: None,
             hover_reported: None,
+            focus_reported: None,
             scale: 1.,
             cols,
             fixed_cells: None,
@@ -1158,6 +1163,15 @@ impl CardBody for TerminalBody {
         self.painted_bounds = Some(bounds);
         self.dirty = false;
         self.painted_focused = focused;
+        // A program in focus mode 1004 (Claude Code's fullscreen) is told when
+        // the card gains or loses the keyboard, or the window is left (#389).
+        let live = focused && window.is_window_active();
+        if let Some(was) = self.focus_reported {
+            if was != live && self.grid.focus_events() {
+                self.write(focus_report(live));
+            }
+        }
+        self.focus_reported = Some(live);
         self.painted_phase = self.blink_on(now);
         if let Some(error) = self.error.clone() {
             self.paint_error(&error, bounds, scale, window, cx);

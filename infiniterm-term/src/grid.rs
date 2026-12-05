@@ -906,6 +906,12 @@ impl Grid {
         self.term.mode().contains(TermMode::MOUSE_MOTION)
     }
 
+    /// Whether the program asked to be told when the terminal gains or loses
+    /// the focus (mode 1004).
+    pub fn focus_events(&self) -> bool {
+        self.term.mode().contains(TermMode::FOCUS_IN_OUT)
+    }
+
     pub fn app_cursor(&self) -> bool {
         self.term.mode().contains(TermMode::APP_CURSOR)
     }
@@ -1861,6 +1867,16 @@ mod tests {
         assert!(!g.wants_mouse());
         g.advance(b"\x1b[?1000h\x1b[?1006h");
         assert!(g.wants_mouse());
+    }
+
+    #[test]
+    fn focus_events_follow_mode_1004() {
+        let mut g = Grid::new(10, 3, 100);
+        assert!(!g.focus_events());
+        g.advance(b"\x1b[?1004h");
+        assert!(g.focus_events());
+        g.advance(b"\x1b[?1004l");
+        assert!(!g.focus_events());
     }
 
     // Claude Code's fullscreen mode: 1000, 1002, 1003, 1006 in that order.

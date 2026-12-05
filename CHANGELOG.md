@@ -8,7 +8,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ### 2026-12-04
 
-- A program that asks for every mouse movement (Claude Code in `/tui fullscreen` does) now gets the movement it asked for: the pointer dragging with a button held, so selecting text inside it works, and hovering with none. Before, only clicks and the wheel reached it. `/tui fullscreen` is still not supported while the rest of issue #389 is checked.
+- A program that asks for every mouse movement (Claude Code in `/tui fullscreen` does) now gets the movement it asked for: the pointer dragging with a button held, so selecting text inside it works, and hovering with none. Before, only clicks and the wheel reached it. A program that asked to be told when its card gains or loses the keyboard (focus events, which Claude Code's fullscreen mode also asks for) is told now too.
 
 ## 0.6.21 (build 1884), 2026-12-02
 

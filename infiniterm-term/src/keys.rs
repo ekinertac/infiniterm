@@ -219,6 +219,17 @@ pub fn encode_with(k: &Key, app_cursor: bool, kitty: bool) -> Option<Vec<u8>> {
     Some(seq)
 }
 
+/// What a program that asked for focus events (DEC mode 1004) is told when
+/// the terminal gains (`CSI I`) or loses (`CSI O`) the focus. Claude Code's
+/// fullscreen mode asks for them (#389).
+pub fn focus_report(focused: bool) -> Vec<u8> {
+    if focused {
+        b"\x1b[I".to_vec()
+    } else {
+        b"\x1b[O".to_vec()
+    }
+}
+
 /// A paste, bracketed when the program asked for it so a multi-line paste
 /// is not run line by line.
 pub fn paste(text: &str, bracketed: bool) -> Vec<u8> {
@@ -232,6 +243,12 @@ pub fn paste(text: &str, bracketed: bool) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn focus_is_csi_i_and_csi_o() {
+        assert_eq!(focus_report(true), b"\x1b[I".to_vec());
+        assert_eq!(focus_report(false), b"\x1b[O".to_vec());
+    }
 
     // Turkish Q: Option+S is `ş`, a character key, not Meta+s. macOS
     // resolves it through the layout and hands us the composed character;

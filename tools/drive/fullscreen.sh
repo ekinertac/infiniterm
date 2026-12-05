@@ -25,6 +25,75 @@ start)
     wait_s 9
     shot fs-01-start 1
     ;;
+focus)
+    # Focus events (#389): a card that switched mode 1004 on is told with
+    # CSI O / CSI I when another card takes the keyboard and gives it back.
+    # `cat -v` shows the escapes. Run on its own, it starts its own instance.
+    FRESH=1
+    drive_start
+    cmd t; wait_s 2
+    # /bin/cat: the shell here may alias cat to bat.
+    type_text "printf '\\\\e[?1004h'; /bin/cat -v"; key_code 36; wait_s 1
+    cmd t; wait_s 2
+    ift focus 2; wait_s 1
+    ift focus 3; wait_s 1
+    ift focus 2; wait_s 1
+    printf 'card 2 received (^[[O lost, ^[[I gained, in order): '
+    ift read 2 2>&1 | grep -a '\^\[' | tr '\n' ' '; echo
+    shot fs-11-focus 0.5
+    ;;
+resize)
+    # The card changes shape while claude is up: the pty resizes and claude
+    # must redraw to the new size, not leave the old layout behind.
+    _win
+    shot fs-12-before-resize 0.3
+    ift run card.size.window; wait_s 2
+    cmd 1; wait_s 2
+    shot fs-13-after-resize 1
+    ;;
+narrow)
+    # A big resize: the card's right edge dragged in, so claude has to redraw
+    # its input box and status line at a much smaller width.
+    _win
+    drag 1530 500 900 500; wait_s 2
+    shot fs-13b-narrow 1
+    ;;
+restart)
+    # The app quits and starts again on the same data dir; the card reattaches
+    # to its iftd with a fullscreen claude still running in it. The replay must
+    # bring back the alternate screen and the mouse modes (Ring::mode_sync).
+    _win
+    shot fs-14-before-restart 0.3
+    quit; wait_s 3
+    KEEP=1
+    drive_start
+    wait_s 4
+    shot fs-15-after-restart 1
+    printf 'after restart, card 2 text:\n'; ift read 2 2>&1 | tail -4
+    ;;
+after)
+    # After a restart: focus the claude card again, so the checks above can
+    # run on the reattached session (mouse modes and the alternate screen come
+    # from the ring replay).
+    _activate; wait_s 1
+    FRONT=$(osascript -e 'tell application "System Events" to get unix id of first application process whose frontmost is true')
+    [ "$FRONT" = "$(_pid)" ] || { echo "abort: $FRONT is frontmost, not the scratch app" >&2; exit 2; }
+    _win
+    ift focus 2; wait_s 1
+    cmd 1; wait_s 1
+    shot fs-15b-focused 0.5
+    ;;
+shiftdrag)
+    # Shift over a mouse program is the terminal's own selection, as in every
+    # terminal; Cmd+C copies it.
+    _win
+    printf 'SENTINEL' | pbcopy
+    cliclick "kd:shift" "dd:$((WX+165)),$((WY+147))" "m:$((WX+300)),$((WY+147))" "m:$((WX+301)),$((WY+147))" "du:$((WX+301)),$((WY+147))" "ku:shift"
+    wait_s 1
+    cmd c; wait_s 1
+    shot fs-16-shift-drag 0.5
+    printf 'clipboard after shift+drag and Cmd+C: %s\n' "$(pbpaste | head -c 200)"
+    ;;
 fit)
     _win
     cmd 0; wait_s 1
@@ -35,7 +104,7 @@ drag)
     # A sentinel on the clipboard: if the drag selects text inside claude, it
     # copies it (OSC 52) and the sentinel is gone.
     printf 'SENTINEL' | pbcopy
-    drag 165 130 330 130
+    drag "${2:-165}" "${3:-130}" "${4:-330}" "${5:-130}"
     wait_s 1
     shot fs-02-after-drag 1
     printf 'clipboard after the drag: %s\n' "$(pbpaste | head -c 200)"
