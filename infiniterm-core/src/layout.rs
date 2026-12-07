@@ -429,11 +429,31 @@ pub fn tidy_units_clear(
 /// x = -5237, y = -2762, 2026-09-26) never saw the holes there, and Cmd+T
 /// kept growing the block down and right past them.
 pub fn fill_slot(taken: &[Rect], size: Size, anchor: Point, gutter: f64) -> Rect {
-    let Some(b) = bounding_rect_of(taken) else {
+    fill_slot_among(taken, taken, size, anchor, gutter)
+}
+
+/// Where Cmd+T puts a card when a card is focused (2026-12-07, Ekin): in
+/// the focused card's CLUSTER (`cluster_of`, the cards a gutter apart), on
+/// the cluster's own lattice anchored at its top-left corner, its holes
+/// first, then growing it right and down, clear of every card in `taken`.
+/// The workspace-wide lattice (`fill_slot`) put a card in the first hole of
+/// the whole canvas, so after a cluster had been moved a few times a new
+/// card landed in a gap between clusters, far from the one in use.
+pub fn cluster_slot(cluster: &[Rect], taken: &[Rect], size: Size, gutter: f64) -> Rect {
+    let anchor = bounding_rect_of(cluster)
+        .map(|b| Point { x: b.x, y: b.y })
+        .unwrap_or(Point { x: 0., y: 0. });
+    fill_slot_among(cluster, taken, size, anchor, gutter)
+}
+
+/// `fill_slot` with the holes and the box taken from `cards` and the free
+/// test against `taken` (which holds `cards` and every other card).
+fn fill_slot_among(cards: &[Rect], taken: &[Rect], size: Size, anchor: Point, gutter: f64) -> Rect {
+    let Some(b) = bounding_rect_of(cards) else {
         return block_slot(taken, size, anchor, gutter);
     };
     let (sx, sy) = (size.w + gutter, size.h + gutter);
-    if let Some(r) = grid_hole(taken, size, anchor, gutter) {
+    if let Some(r) = grid_hole(cards, taken, size, anchor, gutter) {
         return r;
     }
     // The lattice point at or before the box's top-left corner.
@@ -481,14 +501,22 @@ pub fn fill_slot(taken: &[Rect], size: Size, anchor: Point, gutter: f64) -> Rect
 /// Personal Stuff a cluster of small cards sits above the main grid, off
 /// its lattice, and the box rule filled the strip beside it first; the gap
 /// he meant was the hole IN the grid, below #18 (2026-09-26).
-fn grid_hole(taken: &[Rect], size: Size, anchor: Point, gutter: f64) -> Option<Rect> {
+/// The lattice rows and columns come from `cards`; a slot must be clear of
+/// everything in `taken`.
+fn grid_hole(
+    cards: &[Rect],
+    taken: &[Rect],
+    size: Size,
+    anchor: Point,
+    gutter: f64,
+) -> Option<Rect> {
     let (sx, sy) = (size.w + gutter, size.h + gutter);
     let on = |v: f64, a: f64, step: f64| -> Option<i64> {
         let k = ((v - a) / step).round();
         ((v - (a + k * step)).abs() < 0.5).then_some(k as i64)
     };
     let (mut cols, mut rows): (Vec<i64>, Vec<i64>) = (vec![], vec![]);
-    for t in taken {
+    for t in cards {
         if let (Some(c), Some(r)) = (on(t.x, anchor.x, sx), on(t.y, anchor.y, sy)) {
             cols.push(c);
             rows.push(r);
@@ -623,6 +651,37 @@ mod tests {
             .filter(|(p, q)| rects_overlap(**p, **q))
             .count();
         assert_eq!(overlaps, 0);
+    }
+
+    // Two clusters, the second moved far away off the canvas lattice: a new
+    // card for the far one lands in its own block, a gutter from its cards,
+    // on its lattice, and on no card of either cluster.
+    #[test]
+    fn cluster_slot_fills_the_focused_cluster_not_the_canvas() {
+        let size = Size { w: 100., h: 100. };
+        let near = [r(0., 0., 100., 100.), r(125., 0., 100., 100.)];
+        let far = [r(5003., 7001., 100., 100.), r(5128., 7001., 100., 100.)];
+        let taken: Vec<Rect> = near.iter().chain(far.iter()).copied().collect();
+        let got = cluster_slot(&far, &taken, size, 25.);
+        assert_eq!(
+            got,
+            r(5003., 7126., 100., 100.),
+            "below the first card of the far cluster"
+        );
+        assert!(!taken.iter().any(|t| rects_overlap(*t, got)));
+        // A hole inside the cluster is filled first.
+        let holed = [r(5003., 7001., 100., 100.), r(5128., 7126., 100., 100.)];
+        let taken: Vec<Rect> = near.iter().chain(holed.iter()).copied().collect();
+        assert_eq!(
+            cluster_slot(&holed, &taken, size, 25.),
+            r(5128., 7001., 100., 100.)
+        );
+        // A card of the other cluster in the way is stepped past, never covered.
+        let blocker = r(5003., 7126., 100., 100.);
+        let taken: Vec<Rect> = far.iter().copied().chain([blocker]).collect();
+        let got = cluster_slot(&far, &taken, size, 25.);
+        assert!(!taken.iter().any(|t| rects_overlap(*t, got)));
+        assert!(got.x >= 5003. && got.y >= 7001., "it grows right and down");
     }
 
     // Tidy twice changes nothing: the block's cells are handed out in the

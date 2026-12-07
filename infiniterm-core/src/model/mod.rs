@@ -1617,11 +1617,13 @@ impl Model {
         )
     }
 
-    /// The first free slot in block order (`layout::block_slot`): a square
-    /// block grown from the top-left, the same place whatever card is
-    /// focused, holes first. `origin` moves the grid's anchor (a card
-    /// joining a group starts from its siblings). Only cards on the SAME
-    /// canvas are in the way.
+    /// Where a new card goes. With a card focused on this workspace, in that
+    /// card's cluster (`layout::cluster_slot`, Ekin 2026-12-07: the cluster
+    /// you pressed Cmd+T in, not the first hole of the whole canvas);
+    /// otherwise the first free slot of the workspace's lattice
+    /// (`layout::fill_slot`), holes first. `origin` moves the grid's anchor
+    /// (a card joining a group starts from its siblings). Only cards on the
+    /// SAME canvas are in the way.
     fn next_slot(&self, origin: Option<Point>, avoid: &[Rect], workspace_id: &str) -> Rect {
         let size = self.default_size();
         let anchor = Point {
@@ -1635,9 +1637,30 @@ impl Model {
             .map(|c| c.rect)
             .collect();
         taken.extend_from_slice(avoid);
-        match origin {
+        if let Some(origin) = origin {
             // A card joining a group starts from its siblings.
-            Some(origin) => block_slot(&taken, size, origin, self.gap()),
+            return block_slot(&taken, size, origin, self.gap());
+        }
+        let here: Vec<Rect> = self
+            .cards
+            .iter()
+            .filter(|c| c.workspace_id == workspace_id)
+            .map(|c| c.rect)
+            .collect();
+        let focused = self.selection.focused_id.as_deref().and_then(|id| {
+            self.cards
+                .iter()
+                .filter(|c| c.workspace_id == workspace_id)
+                .position(|c| c.id == id)
+        });
+        match focused {
+            Some(i) => {
+                let cluster: Vec<Rect> = crate::layout::cluster_of(&here, i, self.gap())
+                    .into_iter()
+                    .map(|j| here[j])
+                    .collect();
+                crate::layout::cluster_slot(&cluster, &taken, size, self.gap())
+            }
             None => crate::layout::fill_slot(&taken, size, anchor, self.gap()),
         }
     }

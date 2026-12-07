@@ -4154,6 +4154,41 @@ mod tests {
         assert_eq!(back, before);
     }
 
+    // Two clusters on one workspace, one moved far away: Cmd+T puts the new
+    // card in the cluster of the card it was pressed on, not in a hole of
+    // the whole canvas (Ekin, 2026-12-07).
+    #[test]
+    fn a_new_card_joins_the_focused_cards_cluster() {
+        let mut h = Harness::new();
+        for _ in 0..3 {
+            h.run("card.new.terminal");
+        }
+        let ids: Vec<String> = h.m.cards.iter().map(|c| c.id.clone()).collect();
+        let w = rect_of(&h, &ids[0]).w;
+        let gap = h.m.gap();
+        // ids[0] stays at the corner, a cluster of one; ids[1] and ids[2]
+        // form a cluster far away, off the canvas lattice.
+        for (id, x) in [(&ids[1], 40003.), (&ids[2], 40003. + w + gap)] {
+            let c = h.m.card_mut(id).unwrap();
+            c.rect.x = x;
+            c.rect.y = 30007.;
+        }
+        for (focus, far) in [(&ids[2], true), (&ids[0], false)] {
+            h.m.set_focus(Some(focus));
+            h.run("card.new.terminal");
+            let new = h.focused().id.clone();
+            let rects: Vec<_> = h.m.here().iter().map(|c| c.rect).collect();
+            let at = h.m.here().iter().position(|c| c.id == new).unwrap();
+            let of = h.m.here().iter().position(|c| &c.id == focus).unwrap();
+            assert!(
+                crate::layout::cluster_of(&rects, at, gap).contains(&of),
+                "the new card is in the focused card's cluster (far: {far})"
+            );
+            assert_eq!(rect_of(&h, &new).x >= 40003., far);
+            assert!(none_overlap(&h));
+        }
+    }
+
     #[test]
     fn tidy_puts_scattered_cards_back_into_the_block() {
         let mut h = Harness::new();
