@@ -425,6 +425,30 @@ const TAB_STRIP: &[Def] = &[
         "",
     ),
     Def::Separator,
+    // The file tree's rows for the tab's own file (#908), left out for an
+    // untitled tab or a file outside the card's folder.
+    full(
+        "editor.tab.reveal",
+        Some("Reveal in Finder"),
+        "editorFocus && editorTabHasFile",
+        "",
+        "",
+    ),
+    full(
+        "editor.tab.copyPath",
+        Some("Copy Path"),
+        "editorFocus && editorTabHasFile",
+        "",
+        "",
+    ),
+    full(
+        "editor.tab.copyRelativePath",
+        Some("Copy Relative Path"),
+        "editorFocus && editorTabHasRelativePath",
+        "",
+        "",
+    ),
+    Def::Separator,
     full(
         "browser.copyUrl",
         Some("Copy Address"),
@@ -1274,5 +1298,52 @@ mod tests {
             .map(|(c, _)| c)
             .collect();
         assert!(!ids.iter().any(|c| c.starts_with("browser.")));
+    }
+
+    // #908: a tab gets the tree's file rows for its own file, and only the
+    // ones that can act: none for an untitled tab, no relative path for a
+    // file outside the card's folder.
+    #[test]
+    fn an_editor_tab_offers_its_files_rows_when_it_has_a_file() {
+        let path_rows = ["editor.tab.reveal", "editor.tab.copyPath"];
+        let rel = "editor.tab.copyRelativePath";
+        let ids = |ctx: Context| -> Vec<String> {
+            commands(&built(Area::TabStrip, &ctx))
+                .into_iter()
+                .map(|(c, _)| c)
+                .collect()
+        };
+        let untitled = ids(Context {
+            card_kind: "editor",
+            ..ctx()
+        });
+        assert!(!untitled
+            .iter()
+            .any(|c| path_rows.contains(&c.as_str()) || c == rel));
+        let outside = ids(Context {
+            card_kind: "editor",
+            editor_tab_has_file: true,
+            ..ctx()
+        });
+        assert!(path_rows.iter().all(|r| outside.iter().any(|c| c == r)));
+        assert!(!outside.iter().any(|c| c == rel));
+        let inside = ids(Context {
+            card_kind: "editor",
+            editor_tab_has_file: true,
+            editor_tab_has_relative_path: true,
+            ..ctx()
+        });
+        assert_eq!(
+            inside.iter().rev().take(3).rev().collect::<Vec<_>>(),
+            ["editor.tab.reveal", "editor.tab.copyPath", rel],
+            "the last section of the menu"
+        );
+        // A browser's strip never shows them.
+        let browser = ids(Context {
+            editor_tab_has_file: true,
+            editor_tab_has_relative_path: true,
+            ..browser()
+        });
+        assert!(!browser.iter().any(|c| c.starts_with("editor.")));
     }
 }

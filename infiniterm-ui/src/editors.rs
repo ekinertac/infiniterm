@@ -751,9 +751,7 @@ impl AppView {
                 let Some(entry) = entry else { return };
                 match act {
                     TreeAct::RevealInFinder => {
-                        let _ = std::process::Command::new("open")
-                            .args(["-R", &entry.path])
-                            .spawn();
+                        let _ = infiniterm_core::links_fs::reveal_in_finder(&entry.path);
                     }
                     TreeAct::CopyPath => self.clipboard_out = Some(entry.path),
                     TreeAct::CopyRelativePath => {

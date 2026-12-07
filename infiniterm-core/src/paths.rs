@@ -13,7 +13,7 @@
 //! and nobody should hand-edit. Keeping them apart means a corrupt layout
 //! can be deleted without taking the settings with it. The bundle id is the
 //! Tauri app's, so a native build opens the existing canvas.
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub const BUNDLE_ID: &str = "dev.ekinertac.infiniterm";
 
@@ -438,10 +438,31 @@ pub fn data_dir_overridden() -> bool {
     std::env::var_os("INFINITERM_DATA_DIR").is_some()
 }
 
+/// `path` relative to the folder `root`, or `None` when it is not inside it
+/// (or is the folder itself). Compared by component, so `/a/bc` is not
+/// inside `/a/b`. The editor tab menu's Copy Relative Path (#908): a file
+/// outside the card's folder has no relative path, so the row is left out.
+pub fn relative_to(path: &str, root: &str) -> Option<String> {
+    let rel = Path::new(path).strip_prefix(Path::new(root)).ok()?;
+    let rel = rel.to_str()?;
+    (!rel.is_empty()).then(|| rel.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+
+    #[test]
+    fn a_relative_path_is_only_for_a_file_inside_the_folder() {
+        assert_eq!(
+            relative_to("/r/src/main.rs", "/r").as_deref(),
+            Some("src/main.rs")
+        );
+        assert_eq!(relative_to("/r/a.rs", "/r/").as_deref(), Some("a.rs"));
+        assert_eq!(relative_to("/rx/a.rs", "/r"), None);
+        assert_eq!(relative_to("/elsewhere/a.rs", "/r"), None);
+        assert_eq!(relative_to("/r", "/r"), None);
+    }
 
     #[test]
     fn an_installed_linux_path_goes_through_current() {

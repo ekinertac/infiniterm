@@ -707,6 +707,12 @@ impl AppView {
                 // for a clipboard is the wrong trade. The frame flushes it,
                 // the same way a terminal's OSC 52 text is flushed.
                 Effect::Copy(text) => self.clipboard_out = Some(text),
+                Effect::RevealInFinder(path) => {
+                    if let Err(e) = infiniterm_core::links_fs::reveal_in_finder(&path) {
+                        self.model.notify(format!("could not reveal {path}"));
+                        eprintln!("[infiniterm] {e}");
+                    }
+                }
                 Effect::PickFile { from, into } => self.pick_request = Some((from, into)),
                 Effect::Visual(card_id) => {
                     if let Some(b) = self.terminal_body(&card_id) {
