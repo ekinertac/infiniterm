@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-07
+
+- Right-clicking an editor tab offers Reveal in Finder, Copy Path and Copy Relative Path for that tab's file, the same rows the file tree has. They are left out for an untitled tab, and Copy Relative Path is left out for a file outside the card's folder.
+
 ### 2026-12-04
 
 - A program that asks for every mouse movement (Claude Code in `/tui fullscreen` does) now gets the movement it asked for: the pointer dragging with a button held, so selecting text inside it works, and hovering with none. Before, only clicks and the wheel reached it. A program that asked to be told when its card gains or loses the keyboard (focus events, which Claude Code's fullscreen mode also asks for) is told now too.

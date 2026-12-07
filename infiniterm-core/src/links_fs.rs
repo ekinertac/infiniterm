@@ -76,6 +76,25 @@ pub fn open_with_system(target: &Path) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Shows a file selected in its folder: `open -R` on macOS, Explorer's
+/// `/select,` on Windows (one argument, the comma is part of the switch).
+/// The editor's tree and tab menus (#281, #908).
+pub fn reveal_in_finder(path: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    let mut cmd = {
+        let mut c = std::process::Command::new("explorer.exe");
+        c.arg(format!("/select,{path}"));
+        c
+    };
+    #[cfg(unix)]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.args(["-R", path]);
+        c
+    };
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 pub fn open_path(cwd: &str, path: &str) -> Result<(), String> {
     let full = resolve(cwd, path);
     if !full.exists() {

@@ -702,6 +702,50 @@ mod tests {
         }
     }
 
+    // #908: the editor tab menu's file rows act on the active tab's file and
+    // the card's folder, and are greyed in the palette when they cannot.
+    #[test]
+    fn the_editor_tab_file_commands_use_the_tabs_file_and_the_cards_folder() {
+        let mut h = Harness::new();
+        let id = h.focused().id.clone();
+        let cmds = [
+            "editor.tab.reveal",
+            "editor.tab.copyPath",
+            "editor.tab.copyRelativePath",
+        ];
+        // A terminal: none of them.
+        for c in cmds {
+            assert!(!h.m.command_enabled(c), "{c}");
+            assert!(h.run(c).is_empty(), "{c}");
+        }
+        // An untitled editor tab: still none.
+        h.m.card_mut(&id).unwrap().kind = CardKind::Editor;
+        let ctx = h.m.key_context();
+        assert!(!ctx.editor_tab_has_file && !ctx.editor_tab_has_relative_path);
+        assert!(h.run("editor.tab.copyPath").is_empty());
+        assert_eq!(h.m.notice.as_deref(), Some("the tab has no file"));
+        // A file with no folder: its path, no relative one.
+        h.m.card_mut(&id).unwrap().path = Some("/r/src/main.rs".into());
+        assert!(h.m.command_enabled("editor.tab.copyPath"));
+        assert!(!h.m.command_enabled("editor.tab.copyRelativePath"));
+        assert!(h
+            .run("editor.tab.reveal")
+            .contains(&Effect::RevealInFinder("/r/src/main.rs".into())));
+        assert!(h
+            .run("editor.tab.copyPath")
+            .contains(&Effect::Copy("/r/src/main.rs".into())));
+        assert!(h.run("editor.tab.copyRelativePath").is_empty());
+        // Inside the card's folder: the relative path too.
+        h.m.card_mut(&id).unwrap().root = Some("/r".into());
+        assert!(h.m.key_context().editor_tab_has_relative_path);
+        assert!(h
+            .run("editor.tab.copyRelativePath")
+            .contains(&Effect::Copy("src/main.rs".into())));
+        // Outside it: not.
+        h.m.card_mut(&id).unwrap().root = Some("/elsewhere".into());
+        assert!(!h.m.command_enabled("editor.tab.copyRelativePath"));
+    }
+
     // The terminal menu's Copy, Paste and Search act on a terminal card only.
     #[test]
     fn the_terminal_menu_commands_reach_the_ui_only_for_a_terminal() {
