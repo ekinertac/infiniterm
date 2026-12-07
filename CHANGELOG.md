@@ -9,6 +9,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 ### 2026-12-07
 
 - A new card (Cmd+T) goes into the group of cards you pressed it on: the cards next to each other, one gap apart, around the focused card. It fills a hole there first, then grows that group right and down. Before, it went into the first free place of the whole workspace, which after moving a group of cards around could be anywhere. With no card focused, it is placed as before.
+- Right-clicking an editor tab offers Reveal in Finder, Copy Path and Copy Relative Path for that tab's file, the same rows the file tree has. They are left out for an untitled tab, and Copy Relative Path is left out for a file outside the card's folder.
 
 ### 2026-12-04
 

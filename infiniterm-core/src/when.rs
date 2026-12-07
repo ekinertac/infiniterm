@@ -55,6 +55,12 @@ pub struct Context {
     /// A card's size has been copied (`card.size.copy`), so a paste has
     /// something to give.
     pub size_copied: bool,
+    /// The focused editor card's active tab is a file on disk, not an
+    /// untitled buffer (#908).
+    pub editor_tab_has_file: bool,
+    /// ... and that file is inside the card's folder, so it has a path
+    /// relative to it.
+    pub editor_tab_has_relative_path: bool,
 }
 
 impl Context {
@@ -78,6 +84,8 @@ impl Context {
             can_go_back: false,
             can_go_forward: false,
             size_copied: false,
+            editor_tab_has_file: false,
+            editor_tab_has_relative_path: false,
         }
     }
 }
@@ -148,6 +156,14 @@ pub const KEYS: &[(&str, &str)] = &[
     (
         "sizeCopied",
         "a card's size has been copied (Card: copy size), so Card: paste size has one to give",
+    ),
+    (
+        "editorTabHasFile",
+        "the focused editor's tab is a file on disk, not an untitled buffer",
+    ),
+    (
+        "editorTabHasRelativePath",
+        "the focused editor's tab is a file inside the card's folder",
     ),
 ];
 
@@ -236,6 +252,8 @@ fn lookup(key: &str, c: &Context) -> Value {
         "canGoBack" => Value::Bool(c.can_go_back),
         "canGoForward" => Value::Bool(c.can_go_forward),
         "sizeCopied" => Value::Bool(c.size_copied),
+        "editorTabHasFile" => Value::Bool(c.editor_tab_has_file),
+        "editorTabHasRelativePath" => Value::Bool(c.editor_tab_has_relative_path),
         _ => Value::Bool(false), // unreachable: parse refuses an unknown key
     }
 }

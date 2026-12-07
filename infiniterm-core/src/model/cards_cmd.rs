@@ -1711,6 +1711,39 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
             })
         });
     }
+    // The same three acts from an editor tab's menu (#908), on the active
+    // tab's file (`card.path`) and the card's folder rather than a tree row.
+    // Greyed in the palette, and left out of the menu, when there is no
+    // file or no relative path (`ENABLE_WHEN`).
+    r.register(
+        "editor.tab.reveal",
+        "Editor: reveal the tab's file in Finder",
+        |m| match m.editor_tab_file() {
+            Some((path, _)) => m.effects.push(Effect::RevealInFinder(path)),
+            None => m.notify("the tab has no file"),
+        },
+    );
+    r.register(
+        "editor.tab.copyPath",
+        "Editor: copy the tab file's path",
+        |m| match m.editor_tab_file() {
+            Some((path, _)) => m.effects.push(Effect::Copy(path)),
+            None => m.notify("the tab has no file"),
+        },
+    );
+    r.register(
+        "editor.tab.copyRelativePath",
+        "Editor: copy the tab file's relative path",
+        |m| {
+            let rel = m
+                .editor_tab_file()
+                .and_then(|(path, root)| root.and_then(|r| crate::paths::relative_to(&path, &r)));
+            match rel {
+                Some(rel) => m.effects.push(Effect::Copy(rel)),
+                None => m.notify("the file is not inside the card's folder"),
+            }
+        },
+    );
     // The terminal's own Cmd+C and Cmd+V are the body's keys; these are the same
     // acts as commands so a menu can name them (#278). Only a terminal card.
     for (id, label, action) in [

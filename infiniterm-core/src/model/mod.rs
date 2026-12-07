@@ -442,6 +442,9 @@ pub enum Effect {
     /// Onto the system clipboard. The model never touches it directly:
     /// only the ui has an App to write through.
     Copy(String),
+    /// A file shown selected in Finder (Explorer on Windows): the editor
+    /// tab menu's Reveal in Finder (#908).
+    RevealInFinder(String),
     /// The omnibox asked for completions. Answered off the UI thread; a
     /// response for a superseded query_id is dropped by the model.
     FetchSuggestions {
