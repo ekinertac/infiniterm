@@ -33,6 +33,7 @@ infiniterm shows terminals, editors, diffs and browser pages as cards on an infi
 
 - `ift focus` and `ift terminal` move what the user is looking at. Use them when the user asked, or when you are handing them something.
 - Close, move or protect only cards you opened, unless the user asks.
+- Clean up when the task is done: close every card you opened only to do the work (a scratch terminal, a file you opened to check something), and `ift clear-state` every card you drove once you have read its answer. The state colour of an agent you asked something stays on its card until someone clears it. Leave open only what you opened for the user to look at, and say which cards those are.
 - `ift run <command-id>` acts on whichever card has the focus, which may not be the one you mean. Prefer a dedicated verb when one exists.
 
 ## Ask the user before these
