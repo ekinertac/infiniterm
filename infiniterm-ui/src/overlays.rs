@@ -754,7 +754,22 @@ impl AppView {
         // The "+" control's window bounds, filled while it paints.
         let plus_bounds: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>> =
             Default::default();
-        let mut tabs = div().flex().items_center().gap_1();
+        // The tabs scroll sideways once they outgrow the bar (#912); a
+        // vertical wheel scrolls them too, since gpui turns it sideways for a
+        // row that scrolls on x only. `min_w_0` lets the row be narrower
+        // than its tabs; each tab is `flex_none` so it keeps its width.
+        let mut tabs = div()
+            .id("workspace-tabs")
+            .flex()
+            .items_center()
+            .gap_1()
+            .min_w_0()
+            .overflow_x_scroll()
+            .track_scroll(&self.tabs_scroll);
+        // The row's child index of the active tab, which the separators
+        // shift, for `scroll_to_item`.
+        let mut children = 0;
+        let mut active_child = None;
         for (index, ws) in self.model.workspaces.iter().enumerate() {
             let cards = self.model.cards_on(Some(&ws.id));
             let is_active = active.as_deref() == Some(&ws.id);
@@ -816,6 +831,7 @@ impl AppView {
             let drop_line = chrome.text_bright;
             let mut tab = div()
                 .id(gpui::SharedString::from(format!("tab-{}", ws.id)))
+                .flex_none()
                 .flex()
                 .items_center()
                 .gap_1()
@@ -999,10 +1015,17 @@ impl AppView {
             }
             // This tab's window bounds, for a card drag to hit-test (#667): an
             // invisible child that fills the tab and reports where it painted.
+            // Only the part the scrolled row shows (#912): a tab scrolled out
+            // of view is no drop target and does not stop the bar's drag.
             let (store, tab_ws) = (self.tab_bounds.clone(), ws.id.clone());
             tab = tab.child(
                 gpui::canvas(
-                    move |bounds, _, _| store.borrow_mut().push((tab_ws.clone(), bounds)),
+                    move |bounds, window, _| {
+                        let shown = bounds.intersect(&window.content_mask().bounds);
+                        if !shown.is_empty() {
+                            store.borrow_mut().push((tab_ws.clone(), shown));
+                        }
+                    },
                     |_, _, _, _| (),
                 )
                 .absolute()
@@ -1039,37 +1062,60 @@ impl AppView {
             // choosing a tab does not change the row's width.
             if let (Some(color), true) = (tab_style.separator, index > 0) {
                 let shown = tab_style.separator_around_active || (!is_active && !after_active);
-                tabs = tabs.child(div().w(px(1.)).h(px(14. * ui)).when(shown, |d| d.bg(color)));
+                tabs = tabs.child(
+                    div()
+                        .flex_none()
+                        .w(px(1.))
+                        .h(px(14. * ui))
+                        .when(shown, |d| d.bg(color)),
+                );
+                children += 1;
+            }
+            if is_active {
+                active_child = Some(children);
             }
             tabs = tabs.child(tab);
+            children += 1;
         }
-        tabs = tabs.child(
-            div()
-                .id("tab-new")
-                .cursor_pointer()
-                .hover(|s| s.bg(crate::chrome::hover_fill(chosen_fill)))
-                .px_2()
-                .py_1()
-                .text_size(px(tab_font_px))
-                .text_color(idle_faint)
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _: &MouseDownEvent, _, cx| {
-                        cx.stop_propagation();
-                        this.run_command("workspace.new");
-                        cx.notify();
-                    }),
-                )
-                .child("+")
-                // Where it painted, so the bar does not drag from it
-                // (`title_drag::hover`).
-                .child({
-                    let plus = plus_bounds.clone();
-                    gpui::canvas(move |bounds, _, _| plus.set(Some(bounds)), |_, _, _, _| ())
-                        .absolute()
-                        .size_full()
+        // A switch (a click, Ctrl+digit, a new workspace) brings the chosen
+        // tab into view once; between switches the row stays where the user
+        // scrolled it (#912).
+        {
+            let mut scrolled_to = self.tabs_scrolled_to.borrow_mut();
+            if *scrolled_to != active {
+                if let Some(child) = active_child {
+                    self.tabs_scroll.scroll_to_item(child);
+                }
+                *scrolled_to = active.clone();
+            }
+        }
+        // The "+" sits outside the scrolled row so it is always reachable.
+        let plus = div()
+            .id("tab-new")
+            .flex_none()
+            .cursor_pointer()
+            .hover(|s| s.bg(crate::chrome::hover_fill(chosen_fill)))
+            .px_2()
+            .py_1()
+            .text_size(px(tab_font_px))
+            .text_color(idle_faint)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    this.run_command("workspace.new");
+                    cx.notify();
                 }),
-        );
+            )
+            .child("+")
+            // Where it painted, so the bar does not drag from it
+            // (`title_drag::hover`).
+            .child({
+                let plus = plus_bounds.clone();
+                gpui::canvas(move |bounds, _, _| plus.set(Some(bounds)), |_, _, _, _| ())
+                    .absolute()
+                    .size_full()
+            });
         // A remote instance wears its host's colour: the bar leans toward it and
         // a chip on the right names the host, so it is never taken for the
         // local canvas (#118).
@@ -1081,6 +1127,7 @@ impl AppView {
             let luma =
                 0.299 * r.color.0 as f32 + 0.587 * r.color.1 as f32 + 0.114 * r.color.2 as f32;
             div()
+                .flex_none()
                 .px_2()
                 .py_0p5()
                 .rounded_md()
@@ -1201,11 +1248,28 @@ impl AppView {
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseUpEvent, _, _| this.title_press = None),
             );
-        let bar = bar.child(tabs);
+        // The tabs and the "+" share the room left of the chip; `min_w_0`
+        // lets this group shrink below its content so the row scrolls.
+        let bar = bar.child(
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .min_w_0()
+                .child(tabs)
+                .child(plus),
+        );
         match trailing {
             None => bar.children(chip).into_any_element(),
             Some(buttons) => bar
-                .child(div().flex().items_center().children(chip).child(buttons))
+                .child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .children(chip)
+                        .child(buttons),
+                )
                 .into_any_element(),
         }
     }

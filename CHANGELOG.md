@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-08
+
+- With more workspaces than the title bar is wide, the tabs scroll sideways: a two-finger swipe or the mouse wheel over them moves the row. The "+" stays at the row's end, and switching workspace (a click, Ctrl+digit, a new workspace) brings its tab into view. Before, the tabs past the window's edge could only be reached by making the window wider.
+
 ### 2026-12-07
 
 - A new card (Cmd+T) goes into the group of cards you pressed it on: the cards next to each other, one gap apart, around the focused card. It fills a hole there first, then grows that group right and down. Before, it went into the first free place of the whole workspace, which after moving a group of cards around could be anywhere. With no card focused, it is placed as before.
