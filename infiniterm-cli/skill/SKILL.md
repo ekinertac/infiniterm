@@ -6,4 +6,4 @@ description: Drive the infiniterm canvas with the ift CLI. List cards and agents
 
 Run `ift skill` and follow the guide it prints. It comes from the installed ift, so it describes the verbs that version has.
 
-If `ift skill` fails, the installed ift is older than the guide: use `ift --help`.
+First check that `ift --help` lists `ift skill`. If it does not (an ift on another machine, or an older one first on the PATH), use `ift --help` alone and do not run `ift skill`: an older ift takes the word as a file name and opens an empty file over your own card.
