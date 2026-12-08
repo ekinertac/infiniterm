@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-08
+
+- `ift install-skill` installs an infiniterm skill for Claude Code (and for Codex and Pi when they are set up), so a coding agent in a card knows it can list cards, read and type into other cards, and open editor, diff and browser cards with `ift`. The skill runs `ift skill`, which prints the guide from the installed ift, so it always matches that version: how to send Enter to an agent, why never to send Ctrl-D, and which commands to ask you about first.
+
 ### 2026-12-07
 
 - A new card (Cmd+T) goes into the group of cards you pressed it on: the cards next to each other, one gap apart, around the focused card. It fills a hole there first, then grows that group right and down. Before, it went into the first free place of the whole workspace, which after moving a group of cards around could be anywhere. With no card focused, it is placed as before.
