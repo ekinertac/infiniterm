@@ -87,6 +87,8 @@ impl AppView {
             gesture: None,
             tab_bounds: Default::default(),
             drop_tab: None,
+            tabs_scroll: gpui::ScrollHandle::new(),
+            tabs_scrolled_to: Default::default(),
             body_drag: None,
             hover_body: None,
             hover_edge: None,
