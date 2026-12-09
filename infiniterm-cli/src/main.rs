@@ -47,6 +47,7 @@ mod proxy_join;
 mod proxy_win;
 #[cfg(unix)]
 mod serve;
+mod skill;
 mod socket;
 
 use std::path::{Path, PathBuf};
@@ -232,6 +233,13 @@ ift — drive infiniterm from a shell
                              (Antigravity CLI, `agy`)
   ift install-extension      no longer used: browser cards load no extensions
                              (exit 2)
+  ift skill                  print the guide a coding agent follows to drive
+                             infiniterm with ift
+  ift install-skill [--dry-run]
+                             install the infiniterm agent skill: a SKILL.md
+                             in ~/.claude/skills/infiniterm (and Codex's and
+                             Pi's skills folders when they are set up) that
+                             tells the agent to run `ift skill`
 
 Exit codes: 0 ok, 1 infiniterm not running, 2 bad usage; for ift licence
 only, 3 key or email rejected, 4 Lemon Squeezy unreachable.
@@ -239,7 +247,7 @@ only, 3 key or email rejected, 4 Lemon Squeezy unreachable.
 
 /// Every subcommand `main` dispatches, for the completion's test: the two
 /// lists must agree, and this one is the source.
-pub const SUBCOMMANDS: [&str; 40] = [
+pub const SUBCOMMANDS: [&str; 42] = [
     "diff",
     "ls",
     "workspaces",
@@ -281,6 +289,8 @@ pub const SUBCOMMANDS: [&str; 40] = [
     "install-cursor-hooks",
     "install-antigravity-hooks",
     "install-extension",
+    "skill",
+    "install-skill",
     "completion",
 ];
 
@@ -311,6 +321,11 @@ fn main() -> ExitCode {
             install_antigravity(args.contains(&"--dry-run".to_string()))
         }
         Some("install-extension") => install_extension(),
+        Some("skill") => {
+            print!("{}", skill::GUIDE);
+            ExitCode::SUCCESS
+        }
+        Some("install-skill") => install_skill(args.contains(&"--dry-run".to_string())),
         Some("install") => install_self(),
         Some("licence" | "license") => licence_cmd::run(&args[1..]),
         Some("update-key") => update_sign_cmd::key(&args[1..]),
@@ -1369,6 +1384,37 @@ fn install_pi(dir: Option<&str>, dry_run: bool) -> ExitCode {
 fn install_extension() -> ExitCode {
     eprintln!("ift: browser cards no longer load extensions (they use the system web view)");
     ExitCode::from(2)
+}
+
+/// `ift install-skill`: the stub into every agent's skills folder that is
+/// set up here (skill.rs). One failure does not stop the others; it makes
+/// the exit code 2.
+fn install_skill(dry_run: bool) -> ExitCode {
+    let codex_home = std::env::var_os("CODEX_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| home().join(".codex"));
+    let mut code = ExitCode::SUCCESS;
+    for target in skill::targets(&home(), &codex_home, &pi_agent_dir(None)) {
+        let file = skill::skill_file(&target);
+        match skill::install_one(&target, dry_run) {
+            Ok(skill::Outcome::Installed) => {
+                println!("installed {} ({})", file.display(), target.agent)
+            }
+            Ok(skill::Outcome::WouldInstall) => {
+                println!("would write {} ({})", file.display(), target.agent)
+            }
+            Ok(skill::Outcome::Unchanged) => println!("already installed: {}", file.display()),
+            Ok(skill::Outcome::NotOurs) => println!(
+                "left alone: {} was not written by ift; move it away to install",
+                file.display()
+            ),
+            Err(e) => {
+                eprintln!("ift: {e}");
+                code = ExitCode::from(2);
+            }
+        }
+    }
+    code
 }
 
 #[cfg(test)]

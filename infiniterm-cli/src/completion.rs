@@ -203,6 +203,8 @@ _ift() {
     'install-cursor-hooks:wire infiniterm into ~/.cursor/hooks.json'
     'install-antigravity-hooks:wire infiniterm into ~/.gemini/config/hooks.json'
     'install-extension:add an extension the browser cards load'
+    'skill:print the guide a coding agent follows to drive infiniterm'
+    'install-skill:install the infiniterm agent skill for Claude Code, Codex and Pi'
     'completion:print the zsh completion'
   )
   if (( CURRENT == 2 )); then
@@ -248,6 +250,7 @@ _ift() {
     install-cursor-hooks) _arguments '--dry-run[show the edit, write nothing]' ;;
     install-antigravity-hooks) _arguments '--dry-run[show the edit, write nothing]' ;;
     install-extension) _files -/ ;;
+    install-skill) _arguments '--dry-run[show what it would write, write nothing]' ;;
     sessions) _arguments '--full[every column: id, pid, cwd, command, started]' ;;
     completion) _values 'shell' zsh ;;
     update) _values 'word' status ;;
