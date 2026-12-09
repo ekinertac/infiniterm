@@ -300,9 +300,53 @@ pub const SUBCOMMANDS: [&str; 42] = [
 #[cfg(unix)]
 const BUNDLE_ID: &str = "dev.ekinertac.infiniterm";
 
+/// Whether `args` asks an install verb for help (#914): `install` or an
+/// `install-*` verb with `-h` or `--help` after it. Those verbs write files
+/// and read only `--dry-run`, so `ift install-skill --help` used to install.
+/// Other verbs are not asked: `ift send 3 --help` sends the text.
+fn wants_install_help(args: &[String]) -> bool {
+    let Some(verb) = args.first() else {
+        return false;
+    };
+    (verb == "install" || verb.starts_with("install-"))
+        && args[1..].iter().any(|a| a == "-h" || a == "--help")
+}
+
+/// The lines `usage` has for `verb`: its `  ift <verb>` line and the
+/// indented lines that continue it, up to the next `  ift ` line or a blank
+/// one. None for a verb the usage does not list.
+fn verb_usage(usage: &str, verb: &str) -> Option<String> {
+    let head = format!("ift {verb}");
+    let mut out = String::new();
+    for line in usage.lines() {
+        let body = line.trim_start();
+        if out.is_empty() {
+            // `ift install` must not match `ift install-skill`.
+            let starts = body
+                .strip_prefix(&head)
+                .is_some_and(|after| after.is_empty() || after.starts_with(' '));
+            if line.starts_with("  ift ") && starts {
+                out.push_str(line);
+                out.push('\n');
+            }
+        } else if body.is_empty() || line.starts_with("  ift ") {
+            break;
+        } else {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let rest = || args[1..].to_vec();
+
+    if wants_install_help(&args) {
+        print!("{}", verb_usage(USAGE, &args[0]).unwrap_or_else(|| USAGE.to_string()));
+        return ExitCode::SUCCESS;
+    }
 
     match args.first().map(String::as_str) {
         Some("install-claude-hooks") => install_hooks(args.contains(&"--dry-run".to_string())),
@@ -1420,6 +1464,41 @@ fn install_skill(dry_run: bool) -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // #914: help after an install verb is asked for; after other verbs the
+    // words are the verb's own (text to send, a path to open).
+    #[test]
+    fn only_an_install_verb_takes_help() {
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(wants_install_help(&a(&["install-skill", "--help"])));
+        assert!(wants_install_help(&a(&["install-claude-hooks", "--dry-run", "-h"])));
+        assert!(wants_install_help(&a(&["install", "--help"])));
+        assert!(!wants_install_help(&a(&["install-skill"])));
+        assert!(!wants_install_help(&a(&["install-skill", "--dry-run"])));
+        assert!(!wants_install_help(&a(&["send", "3", "--help"])));
+        assert!(!wants_install_help(&a(&["--help"])));
+        assert!(!wants_install_help(&[]));
+    }
+
+    // Every install verb has its own lines in the usage, continuation lines
+    // included, and `install` does not pick up `install-skill`'s.
+    #[test]
+    fn each_install_verb_has_its_usage_lines() {
+        for verb in SUBCOMMANDS
+            .iter()
+            .filter(|v| **v == "install" || v.starts_with("install-"))
+        {
+            let lines = verb_usage(USAGE, verb).unwrap_or_else(|| panic!("{verb} not in USAGE"));
+            assert!(lines.starts_with(&format!("  ift {verb}")), "{verb}: {lines}");
+        }
+        let skill = verb_usage(USAGE, "install-skill").unwrap();
+        assert!(skill.contains("[--dry-run]"));
+        assert!(skill.contains("tells the agent to run `ift skill`"));
+        let install = verb_usage(USAGE, "install").unwrap();
+        assert!(install.contains("put ift on $PATH"));
+        assert!(!install.contains("install-"));
+        assert_eq!(verb_usage(USAGE, "no-such-verb"), None);
+    }
 
     // #790: every name is ended, so an empty list prints nothing and the
     // last name is split like the rest.
