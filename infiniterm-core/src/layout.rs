@@ -433,17 +433,72 @@ pub fn fill_slot(taken: &[Rect], size: Size, anchor: Point, gutter: f64) -> Rect
 }
 
 /// Where Cmd+T puts a card when a card is focused (2026-12-07, Ekin): in
-/// the focused card's CLUSTER (`cluster_of`, the cards a gutter apart), on
-/// the cluster's own lattice anchored at its top-left corner, its holes
-/// first, then growing it right and down, clear of every card in `taken`.
-/// The workspace-wide lattice (`fill_slot`) put a card in the first hole of
-/// the whole canvas, so after a cluster had been moved a few times a new
-/// card landed in a gap between clusters, far from the one in use.
+/// the focused card's CLUSTER (`cluster_of`, the cards a gutter apart),
+/// touching it a gutter away, clear of every card in `taken`.
+///
+/// The places tried are a gutter right of, left of, above and below each
+/// card of the cluster, lined up with the rows and columns its cards start
+/// on. Left and above only inside the cluster's box (a hole), so the cluster
+/// grows right and down, never up or left. Of the free places, the one that
+/// keeps the cluster most compact wins: the grown box's larger side counted
+/// in slots, the way `block_order` grows a square block; a hole grows
+/// nothing; ties go to the top, then the left.
+///
+/// Why not a lattice: the workspace-wide lattice (`fill_slot`) put a card in
+/// the first hole of the whole canvas, between clusters; a lattice of
+/// default-size slots anchored at the cluster's corner skipped past a
+/// cluster of mixed sizes (a wide card and two narrow ones), whose cards sit
+/// on no slot, and left the card a whole slot away from it (2026-12-09).
 pub fn cluster_slot(cluster: &[Rect], taken: &[Rect], size: Size, gutter: f64) -> Rect {
-    let anchor = bounding_rect_of(cluster)
-        .map(|b| Point { x: b.x, y: b.y })
-        .unwrap_or(Point { x: 0., y: 0. });
-    fill_slot_among(cluster, taken, size, anchor, gutter)
+    let Some(b) = bounding_rect_of(cluster) else {
+        return block_slot(taken, size, Point { x: 0., y: 0. }, gutter);
+    };
+    let at = |x: f64, y: f64| Rect {
+        x,
+        y,
+        w: size.w,
+        h: size.h,
+    };
+    let mut places = vec![];
+    for c in cluster {
+        for o in cluster {
+            places.push(at(c.x + c.w + gutter, o.y));
+            places.push(at(c.x - gutter - size.w, o.y));
+            places.push(at(o.x, c.y + c.h + gutter));
+            places.push(at(o.x, c.y - gutter - size.h));
+        }
+    }
+    let reach = gutter + 1.;
+    let touches = |r: &Rect| {
+        let grown = Rect {
+            x: r.x - reach,
+            y: r.y - reach,
+            w: r.w + 2. * reach,
+            h: r.h + 2. * reach,
+        };
+        cluster.iter().any(|c| rects_overlap(grown, *c))
+    };
+    let free = |r: &Rect| !taken.iter().any(|&t| rects_overlap(*r, t));
+    let right_and_down = |r: &Rect| r.x >= b.x - 0.5 && r.y >= b.y - 0.5;
+    // The grown box measured in slots (a card plus a gutter), so one card
+    // to the right and one below cost the same and the tie goes to the top:
+    // right first, then below, then the corner, as `block_order` fills.
+    let cost = |r: &Rect| {
+        let x1 = (b.x + b.w).max(r.x + r.w);
+        let y1 = (b.y + b.h).max(r.y + r.h);
+        ((x1 - b.x + gutter) / (size.w + gutter)).max((y1 - b.y + gutter) / (size.h + gutter))
+    };
+    places
+        .into_iter()
+        .filter(|r| right_and_down(r) && touches(r) && free(r))
+        .min_by(|p, q| {
+            cost(p)
+                .total_cmp(&cost(q))
+                .then(p.y.total_cmp(&q.y))
+                .then(p.x.total_cmp(&q.x))
+        })
+        // Hemmed in on every side: the block's rule from the cluster's corner.
+        .unwrap_or_else(|| block_slot(taken, size, Point { x: b.x, y: b.y }, gutter))
 }
 
 /// `fill_slot` with the holes and the box taken from `cards` and the free
@@ -682,6 +737,27 @@ mod tests {
         let got = cluster_slot(&far, &taken, size, 25.);
         assert!(!taken.iter().any(|t| rects_overlap(*t, got)));
         assert!(got.x >= 5003. && got.y >= 7001., "it grows right and down");
+    }
+
+    // Ekin's INFINITERM workspace, 2026-12-09: a wide card and a narrow one
+    // on top, three narrow ones below, none on a default-size slot. The new
+    // card goes a gutter right of the top row, touching the cluster, not a
+    // whole slot further right where the lattice put it.
+    #[test]
+    fn cluster_slot_touches_a_cluster_of_mixed_sizes() {
+        let size = Size { w: 800., h: 450. };
+        let cluster = [
+            r(0., 0., 800., 450.),
+            r(825., 0., 400., 450.),
+            r(0., 475., 400., 450.),
+            r(425., 475., 400., 450.),
+            r(850., 475., 400., 450.),
+        ];
+        let got = cluster_slot(&cluster, &cluster, size, 25.);
+        assert_eq!(got, r(1250., 0., 800., 450.));
+        let mut all = cluster.to_vec();
+        all.push(got);
+        assert_eq!(cluster_of(&all, 5, 25.).len(), 6, "it joins the cluster");
     }
 
     // Tidy twice changes nothing: the block's cells are handed out in the
