@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-09
+
+- Fixed: `--help` (or `-h`) after `ift install-skill`, `ift install` or any `ift install-*-hooks` command prints that command's help and changes nothing. Before, the flag was ignored and the command ran, installing the skill or rewriting the agent's hook settings.
+
 ## 0.6.22 (build 1901), 2026-12-09
 
 ### 2026-12-08
