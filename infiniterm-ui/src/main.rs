@@ -300,6 +300,13 @@ pub struct AppView {
     /// and where the drop sends the cards. `None` off the tabs, and for the
     /// tab of the workspace the drag started in.
     pub drop_tab: Option<String>,
+    /// The workspace tab row's sideways scroll (#912): with more tabs than
+    /// the bar is wide, a wheel or two-finger swipe over the tabs moves it.
+    pub tabs_scroll: gpui::ScrollHandle,
+    /// The workspace whose tab the row last scrolled into view (#912), so a
+    /// switch brings the new tab into view once and a scroll by hand is
+    /// left alone until the next switch.
+    pub tabs_scrolled_to: std::cell::RefCell<Option<String>>,
     /// The card whose body is following a drag (a text selection).
     pub body_drag: Option<String>,
     /// A press that moved the focus to a card: where it landed, so the
