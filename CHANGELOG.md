@@ -9,6 +9,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 ### 2026-12-08
 
 - `ift install-skill` installs an infiniterm skill for Claude Code (and for Codex and Pi when they are set up), so a coding agent in a card knows it can list cards, read and type into other cards, and open editor, diff and browser cards with `ift`. The skill runs `ift skill`, which prints the guide from the installed ift, so it always matches that version: how to send Enter to an agent, why never to send Ctrl-D, and which commands to ask you about first.
+- With more workspaces than the title bar is wide, the tabs scroll sideways: a two-finger swipe or the mouse wheel over them moves the row. The "+" stays at the row's end, and switching workspace (a click, Ctrl+digit, a new workspace) brings its tab into view. Before, the tabs past the window's edge could only be reached by making the window wider.
 
 ### 2026-12-07
 
