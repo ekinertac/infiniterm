@@ -74,6 +74,8 @@ The key is limited. It opens no shell: sshd runs `ift phone-gate` for it, which 
 
 ## Driving another card
 
+A coding agent in a card can do all of this too. `ift install-skill` installs a skill for Claude Code, and for Codex and Pi when they are set up. The skill tells the agent to run `ift skill`, which prints a guide that matches your installed `ift`: how to send Enter to another agent, why never to send Ctrl-D, and which commands to ask you about first.
+
 These take a card by its number (`7` or `#7`, the one on its label, which stays the same after a reboot) or by its id.
 
 ```sh

@@ -16,7 +16,7 @@ Every card sits on one canvas you pan and zoom. Cards never move on their own: a
 
 ## Where a new card goes
 
-`Cmd T` puts a new card in the first free slot of a square block grown from the top-left corner of your cards. Four cards make a 2x2, nine a 3x3. It does not depend on which card you were on, so you can predict where it lands. Holes in your grid of cards are filled first, top row first, before the grid grows.
+`Cmd T` puts a new card next to the card you are on, in its cluster: the cards around it that sit one gap from each other. A hole in that cluster is filled first. After that the cluster grows to the right or downward, whichever keeps it closer to a square, so four cards make a 2x2. The new card is one gap from the cluster's cards and never covers another card. With no card focused, the card takes the first free slot of the workspace.
 
 A new card is 16:9 and sized to fill the window at 100%. `cards.shape`, `cards.width` and `cards.height` change that. `cards.gap` is the space between cards, 25 pixels by default (0 to 200). New cards, splits, a grown card, Canvas: tidy and group frames use it; cards already on the canvas keep their places until you move them or tidy. Dragging still snaps to the 25-pixel grid.
 
@@ -147,7 +147,7 @@ Right-click opens the native macOS menu, with each command's shortcut at the rig
 - **Bare canvas**: New, Select All Cards, Undo Layout, Redo Layout, Reopen Closed Card, Fit All Cards, Actual Size, Tidy into a Block, Command Palette…, Settings and Keyboard Shortcuts.
 - **A workspace tab** (the click does not switch to it): Rename…, New Workspace, Move Left, Move Right and Close Workspace.
 - **A file or folder in an editor's tree**: the row lights up while the menu is open. Open, Reveal in Finder, Copy Path and Copy Relative Path.
-- **A tab of an editor or browser card**: switches to that tab, then New Tab, Close Tab and Reopen Closed Tab. A browser tab also has Reload, Copy Address and Open in System Browser.
+- **A tab of an editor or browser card**: switches to that tab, then New Tab, Close Tab and Reopen Closed Tab. An editor tab also has Reveal in Finder, Copy Path and Copy Relative Path for its file. A browser tab also has Reload, Copy Address and Open in System Browser.
 - **A browser page**: Back and Forward when there is somewhere to go, Reload, Cut, Copy and Paste where they apply, and Open Page in System Browser. On a link: Copy Link Address, Open Link in New Tab, Open Link in New Card and Open Link in System Browser.
 
 The card rows end the menu of a terminal, an editor and a card's frame or label, in this order: Split Right, Split Down, New, Group…, Size, Move to Workspace…, Canvas (Fit Card, Fit Selection, Fit All Cards, Actual Size, Tidy into a Block, Select All Cards), Rename…, Protect, Mask (terminals only), Clear State Colour and Close.

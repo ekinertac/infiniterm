@@ -6,6 +6,8 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+## 0.6.22 (build 1901), 2026-12-09
+
 ### 2026-12-08
 
 - `ift install-skill` installs an infiniterm skill for Claude Code (and for Codex and Pi when they are set up), so a coding agent in a card knows it can list cards, read and type into other cards, and open editor, diff and browser cards with `ift`. The skill runs `ift skill`, which prints the guide from the installed ift, so it always matches that version: how to send Enter to an agent, why never to send Ctrl-D, and which commands to ask you about first.

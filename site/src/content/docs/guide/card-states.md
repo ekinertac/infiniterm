@@ -51,6 +51,8 @@ Only zsh and PowerShell get the marks for now, and only shells started after you
 
 Each workspace tab wears one dot per card, in reading order, grey until that card has something to say. A done card keeps its dot green until you have looked at that card, so a workspace you only passed through still tells you which turns finished there.
 
+When there are more tabs than fit in the title bar, the row scrolls sideways: swipe with two fingers or use the mouse wheel over it. Switching to a workspace brings its tab into view.
+
 ## When a colour looks wrong
 
 Every state change is appended to `agent.log` in `~/Library/Application Support/dev.ekinertac.infiniterm/`: the time, the card, the event, and what it did. Shell commands appear as `[shell]` lines with how long they ran. The log is capped at half a megabyte and never leaves the machine.
