@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-10
+
+- With several terminal cards selected, what you type goes to all of them: text, Enter, the arrows, Ctrl+C and a paste. The status bar says "typing to 4 cards" while it is so. Copy and cut still act on the focused card alone, and Cmd shortcuts are the app's as before.
+
 ## 0.6.22 (build 1901), 2026-12-09
 
 ### 2026-12-08

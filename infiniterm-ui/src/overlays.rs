@@ -1277,17 +1277,22 @@ impl AppView {
     /// Whether the focused card is a locked browser: the one fact the
     /// status bar needs to say the keyboard currently means something
     /// different than it did a keystroke ago.
-    fn browser_lock_indicator(&self) -> Option<&'static str> {
+    fn browser_lock_indicator(&self) -> Option<String> {
         if self.model.reading.is_some() {
-            return Some("zoomed: Cmd+Up/Down pan, Cmd+1 leaves");
+            return Some("zoomed: Cmd+Up/Down pan, Cmd+1 leaves".into());
+        }
+        // What is typed goes to more than the card with the cursor.
+        let along = self.model.typing_along().len();
+        if along > 0 {
+            return Some(format!("typing to {} cards", along + 1));
         }
         self.model
             .focused()
             .filter(|c| c.locked)
             .and_then(|c| match c.kind {
-                CardKind::Browser => Some("locked: browser"),
-                CardKind::Editor => Some("locked: editor"),
-                CardKind::Diff => Some("locked: diff"),
+                CardKind::Browser => Some("locked: browser".into()),
+                CardKind::Editor => Some("locked: editor".into()),
+                CardKind::Diff => Some("locked: diff".into()),
                 _ => None,
             })
     }
