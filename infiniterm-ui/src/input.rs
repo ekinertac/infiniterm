@@ -1468,6 +1468,13 @@ impl AppView {
                 self.redraw = true;
                 return true;
             }
+            // Asked before the key: Escape out of visual mode is the focused
+            // card's alone, and after it the card is no longer in that mode.
+            let along = if self.live_terminal(&id).is_some_and(|t| t.shares_key(k)) {
+                self.model.typing_along()
+            } else {
+                vec![]
+            };
             let action = match self.live_body(&id) {
                 Some(body) => body.key(k, now_ms(), cx),
                 None => crate::body::BodyAction::None,
@@ -1484,6 +1491,21 @@ impl AppView {
                 self.model.note_input();
             }
             self.body_action(&id, action);
+            // The same key into every other selected terminal, each encoding
+            // it for its own program (cursor mode, kitty keys, bracketed
+            // paste). A key the focused card left to the input context comes
+            // back as text, and ime.rs shares that.
+            if taken {
+                for other in along {
+                    let action = match self.live_terminal(&other) {
+                        Some(t) if t.shares_key(k) => {
+                            crate::body::CardBody::key(t, k, now_ms(), cx)
+                        }
+                        _ => continue,
+                    };
+                    self.body_action(&other, action);
+                }
+            }
             self.flush_writes();
             self.perform_effects();
             return taken;
@@ -1504,6 +1526,11 @@ impl AppView {
             return None;
         }
         self.bodies.get_mut(id)
+    }
+
+    /// `live_body`, when the card is a terminal.
+    pub fn live_terminal(&mut self, id: &str) -> Option<&mut crate::terminal_body::TerminalBody> {
+        self.live_body(id)?.as_any_mut().downcast_mut()
     }
 
     /// What a body asked for from a click: a card beside it, or the system.

@@ -559,6 +559,17 @@ impl TerminalBody {
         self.write(paste(text, bracketed));
     }
 
+    /// Whether a key typed into one of several selected terminals is for all
+    /// of them (`Model::typing_along`), asked of the focused card and of each
+    /// other. Copy and cut are the focused card's own: every card answering
+    /// would leave the clipboard with the last one's text. A card in visual
+    /// mode reads keys as motions and sends none.
+    pub fn shares_key(&self, k: &Keystroke) -> bool {
+        !self.grid.visual()
+            && !self.displaced
+            && !(k.modifiers.platform && matches!(k.key.as_str(), "c" | "x"))
+    }
+
     pub fn mark_dirty(&mut self) {
         self.dirty = true;
     }

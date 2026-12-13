@@ -66,6 +66,13 @@ impl AppView {
             if let Some(body) = self.live_body(&id) {
                 body.insert_text(text);
             }
+            // Several selected terminals get what one is typed (input.rs does
+            // the same for a key).
+            for other in self.model.typing_along() {
+                if let Some(body) = self.live_body(&other) {
+                    body.insert_text(text);
+                }
+            }
             self.flush_writes();
         }
         let _ = cx;

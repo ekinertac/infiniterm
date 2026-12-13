@@ -152,6 +152,8 @@ Right-click opens the native macOS menu, with each command's shortcut at the rig
 
 The card rows end the menu of a terminal, an editor and a card's frame or label, in this order: Split Right, Split Down, New, Group…, Size, Move to Workspace…, Canvas (Fit Card, Fit Selection, Fit All Cards, Actual Size, Tidy into a Block, Select All Cards), Rename…, Protect, Mask (terminals only), Clear State Colour and Close.
 
+With several terminal cards selected, what you type or paste goes to all of them, and the status bar says how many. Up arrow brings back the last command of each shell, which may not be the same one. Copy and cut act on the focused card alone. When the focused card is an editor, a page or a browser, nothing goes to the terminals.
+
 With several cards selected, a right-click on one of them keeps the selection and opens a menu for all of them: Group, Protect, Clear State Colour, Fit Selection, Move to Workspace… and Close. Rename, Split and Size are left out, since they are for one card. A right-click on a card outside the selection selects that card alone.
 
 A terminal program that uses the mouse, such as vim, tmux or htop, still gets the plain right-click. Hold `Shift` to open the menu over it.

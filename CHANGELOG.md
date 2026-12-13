@@ -6,9 +6,14 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
-### 2026-12-09
+### 2026-12-13
 
+- Swift files are highlighted in an editor card, with "Swift" in the status bar and `//` for Toggle Comment. Before, a .swift file opened as plain text.
 - Fixed: `--help` (or `-h`) after `ift install-skill`, `ift install` or any `ift install-*-hooks` command prints that command's help and changes nothing. Before, the flag was ignored and the command ran, installing the skill or rewriting the agent's hook settings.
+
+### 2026-12-10
+
+- With several terminal cards selected, what you type goes to all of them: text, Enter, the arrows, Ctrl+C and a paste. The status bar says "typing to 4 cards" while it is so. Copy and cut still act on the focused card alone, and Cmd shortcuts are the app's as before.
 
 ## 0.6.22 (build 1901), 2026-12-09
 

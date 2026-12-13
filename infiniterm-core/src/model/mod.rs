@@ -1963,6 +1963,27 @@ impl Model {
         .collect()
     }
 
+    /// The OTHER selected terminals, which get what is typed or pasted into
+    /// the focused one (Ekin, 2026-12-10: "send the same input to all
+    /// selected cards"). Empty unless the focused card is a terminal itself:
+    /// text typed into an editor must not run in the shells beside it. A
+    /// masked card takes no keys, and a displaced or failed one has no
+    /// program at the other end.
+    pub fn typing_along(&self) -> Vec<String> {
+        let takes = |c: &Card| {
+            c.kind == CardKind::Terminal && !c.masked && !c.displaced && c.error.is_none()
+        };
+        if !self.focused().is_some_and(takes) {
+            return vec![];
+        }
+        self.selected()
+            .into_iter()
+            .skip(1)
+            .filter(|c| takes(c))
+            .map(|c| c.id.clone())
+            .collect()
+    }
+
     /// Whether `id` is one of several selected cards: a right-click on it keeps
     /// the selection and the menu acts on all of it (#346), as in Finder.
     pub fn in_multi_selection(&self, id: &str) -> bool {

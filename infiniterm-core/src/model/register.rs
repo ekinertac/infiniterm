@@ -4198,6 +4198,30 @@ mod tests {
         assert_eq!(back, before);
     }
 
+    // Typing with several terminals selected reaches all of them; a card that
+    // cannot take a key is left out, and an editor in front shares nothing.
+    #[test]
+    fn typing_goes_along_to_the_other_selected_terminals() {
+        let mut h = Harness::new();
+        for _ in 0..4 {
+            h.run("card.new.terminal");
+        }
+        let ids: Vec<String> = h.m.cards.iter().map(|c| c.id.clone()).collect();
+        h.m.set_focus(Some(&ids[0]));
+        assert!(h.m.typing_along().is_empty(), "one card: nobody else");
+        h.m.selection.extra = ids[1..4].to_vec();
+        assert_eq!(h.m.typing_along(), ids[1..4], "not the unselected fifth");
+        h.m.card_mut(&ids[1]).unwrap().masked = true;
+        h.m.card_mut(&ids[2]).unwrap().displaced = true;
+        assert_eq!(h.m.typing_along(), [ids[3].clone()]);
+        h.m.card_mut(&ids[3]).unwrap().kind = CardKind::Editor;
+        assert!(h.m.typing_along().is_empty(), "an editor is not typed into");
+        h.m.card_mut(&ids[1]).unwrap().masked = false;
+        h.m.set_focus(Some(&ids[3]));
+        h.m.selection.extra = ids[..2].to_vec();
+        assert!(h.m.typing_along().is_empty(), "nor does it share its text");
+    }
+
     // Two clusters on one workspace, one moved far away: Cmd+T puts the new
     // card in the cluster of the card it was pressed on, not in a hole of
     // the whole canvas (Ekin, 2026-12-07).
