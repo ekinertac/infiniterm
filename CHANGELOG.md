@@ -9,6 +9,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 ### 2026-12-13
 
 - Swift files are highlighted in an editor card, with "Swift" in the status bar and `//` for Toggle Comment. Before, a .swift file opened as plain text.
+- Fixed: `--help` (or `-h`) after `ift install-skill`, `ift install` or any `ift install-*-hooks` command prints that command's help and changes nothing. Before, the flag was ignored and the command ran, installing the skill or rewriting the agent's hook settings.
 
 ### 2026-12-10
 
