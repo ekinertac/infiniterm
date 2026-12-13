@@ -56,6 +56,7 @@ impl Language {
             Language::Svelte => "Svelte",
             Language::Sql => "SQL",
             Language::Scss => "SCSS",
+            Language::Swift => "Swift",
         }
     }
 }

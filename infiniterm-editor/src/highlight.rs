@@ -135,6 +135,10 @@ mod every_grammar {
                 Language::Sql,
                 "SELECT id, name FROM users WHERE id = 1; -- c",
             ),
+            (
+                Language::Swift,
+                "func f() -> String { let s = \"x\"; return s } // c",
+            ),
             #[cfg(not(windows))]
             (Language::Scss, "$c: red;\n.a { .b { color: $c; } } // c"),
         ];
