@@ -31,6 +31,7 @@ pub enum Language {
     Svelte,
     Sql,
     Scss,
+    Swift,
 }
 
 /// The capture names the theme knows (`editor_theme.rs`); anything a
@@ -115,6 +116,7 @@ impl Language {
             "svelte" => Language::Svelte,
             "sql" | "psql" | "mysql" => Language::Sql,
             "scss" => Language::Scss,
+            "swift" | "swiftinterface" => Language::Swift,
             _ => return None,
         })
     }
@@ -139,6 +141,7 @@ impl Language {
             Language::Svelte => "svelte",
             Language::Sql => "sql",
             Language::Scss => "scss",
+            Language::Swift => "swift",
         }
     }
 
@@ -201,6 +204,7 @@ impl Language {
             Language::Markdown => tree_sitter_md::LANGUAGE.into(),
             Language::Svelte => tree_sitter_svelte_ng::LANGUAGE.into(),
             Language::Sql => tree_sitter_sequel::LANGUAGE.into(),
+            Language::Swift => tree_sitter_swift::LANGUAGE.into(),
             #[cfg(not(windows))]
             Language::Scss => tree_sitter_scss::language(),
             #[cfg(windows)]
@@ -319,6 +323,15 @@ impl Language {
                     "",
                     "",
                 ),
+                // The query uses nvim's capture names (`keyword.conditional`,
+                // `function.call`); `configure` matches them to CAPTURES by
+                // their leading parts, so they paint as `keyword`, `function`.
+                Language::Swift => (
+                    tree_sitter_swift::LANGUAGE.into(),
+                    tree_sitter_swift::HIGHLIGHTS_QUERY,
+                    "",
+                    "",
+                ),
                 #[cfg(not(windows))]
                 Language::Scss => (
                     tree_sitter_scss::language(),
@@ -350,6 +363,7 @@ mod tests {
         assert_eq!(Language::for_path("Cargo.lock"), Some(Language::Toml));
         assert_eq!(Language::for_path("settings.json"), Some(Language::Json));
         assert_eq!(Language::for_path("Dockerfile.dev"), Some(Language::Bash));
+        assert_eq!(Language::for_path("App/main.swift"), Some(Language::Swift));
         assert_eq!(Language::for_path("notes"), None);
         assert_eq!(Language::for_path("a.unknownext"), None);
     }
@@ -394,6 +408,7 @@ mod tests {
             Language::Markdown,
             Language::Svelte,
             Language::Sql,
+            Language::Swift,
             #[cfg(not(windows))]
             Language::Scss,
         ] {
