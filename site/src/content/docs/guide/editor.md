@@ -3,7 +3,7 @@ title: Editor cards
 description: Editing files on the canvas, ift as your EDITOR, multiple cursors, tabs, saving, and the diff card.
 ---
 
-An editor card is a file on the canvas: syntax highlighting for 17 languages through tree-sitter, find and replace, go to line (`Ctrl G`), comment toggle, and a file tree beside it (`Cmd K`). There is no LSP, on purpose; the completions are words from your files and, for JSON files with a schema, keys and values (below). A scrollbar at the right edge shows when the file is longer than the card.
+An editor card is a file on the canvas: syntax highlighting for 18 languages through tree-sitter, find and replace, go to line (`Ctrl G`), comment toggle, and a file tree beside it (`Cmd K`). There is no LSP, on purpose; the completions are words from your files and, for JSON files with a schema, keys and values (below). A scrollbar at the right edge shows when the file is longer than the card.
 
 ## Opening files
 
