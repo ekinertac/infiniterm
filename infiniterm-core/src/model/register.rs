@@ -3451,6 +3451,44 @@ mod tests {
         assert_eq!(h.m.config_pairs.len(), 1, "the pair is still remembered");
     }
 
+    // The ui theme in force opens as a file beside default.json, the way
+    // settings.json opens beside its defaults; the built-in look is one card.
+    #[test]
+    fn the_ui_theme_file_opens_beside_the_default_one() {
+        let mut h = Harness::new();
+        four_cards(&mut h);
+        h.m.ui_theme_name = "my-theme".into();
+        h.run("uitheme.file");
+        let path = |h: &Harness| {
+            h.m.focused()
+                .and_then(|c| c.path.clone())
+                .unwrap_or_default()
+        };
+        assert!(
+            path(&h).ends_with("ui-themes/my-theme.json"),
+            "{}",
+            path(&h)
+        );
+        assert!(h.m.cards.iter().any(|c| c
+            .path
+            .as_deref()
+            .is_some_and(|p| p.ends_with("ui-themes/default.json"))));
+        assert_eq!(
+            h.m.config_pairs.len(),
+            1,
+            "closed together, like the settings pair"
+        );
+        let before = h.m.cards.len();
+        h.run("uitheme.file");
+        assert_eq!(h.m.cards.len(), before, "open cards are reused");
+        let mut h = Harness::new();
+        h.m.ui_theme_name = String::new();
+        let before = h.m.cards.len();
+        h.run("uitheme.file");
+        assert_eq!(h.m.cards.len(), before + 1, "the built-in look: one card");
+        assert!(path(&h).ends_with("ui-themes/default.json"));
+    }
+
     // #745: with ui.settings on (the default since #885), Cmd+, asks for the
     // window and opens no card; the file is still one command away.
     #[test]

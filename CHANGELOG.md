@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-14
+
+- New palette command "UI theme: open the file, beside the defaults": the ui theme in force (for example `ui-themes/my-theme.json`) opens in an editor card next to `default.json`, which lists every key with its default. Before, the file could only be opened by its path.
+
 ### 2026-12-13
 
 - Swift files are highlighted in an editor card, with "Swift" in the status bar and `//` for Toggle Comment. Before, a .swift file opened as plain text.

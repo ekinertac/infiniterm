@@ -124,6 +124,37 @@ impl Model {
         self.open_pair(&defaults_path, &user_path);
     }
 
+    /// The ui theme in force as a file in an editor card (Ekin, 2026-12-14:
+    /// there was no way to see `my-theme.json`), beside `default.json`, which
+    /// lists every key with its default as a comment. The built-in look is
+    /// `default.json` alone. A theme is this client's own, so a joined window
+    /// opens its own file too, not the host's.
+    pub fn open_ui_theme_file(&mut self) {
+        let name = if self.ui_theme_name.is_empty() {
+            crate::ui_theme::DEFAULT_NAME.to_string()
+        } else {
+            self.ui_theme_name.clone()
+        };
+        let path = |n: &str| {
+            crate::config_files::ui_theme_path(n).map(|p| p.to_string_lossy().into_owned())
+        };
+        let (Some(defaults), Some(user)) = (path(crate::ui_theme::DEFAULT_NAME), path(&name))
+        else {
+            self.notify(format!("\"{name}\" is not a ui theme file name"));
+            return;
+        };
+        if user == defaults {
+            let from = self.focused().map(|c| c.id.clone());
+            if let Some(id) =
+                self.open_in_card(open_plan(&user, PathKind::File, None), from.as_deref())
+            {
+                self.set_focus(Some(&id));
+            }
+        } else {
+            self.open_pair(&defaults, &user);
+        }
+    }
+
     /// The host's config folder is known (the file service's `home`): kept,
     /// and the pair the command asked for opens.
     pub fn host_config_known(&mut self, dir: &str, keybindings: bool) {
@@ -541,6 +572,11 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
         "app.settings.file",
         "App: open settings.json, beside the defaults",
         |m| m.open_config_pair(false),
+    );
+    r.register(
+        "uitheme.file",
+        "UI theme: open the file, beside the defaults",
+        |m| m.open_ui_theme_file(),
     );
     r.register("help.docs", "Help: open the docs", |m| {
         let from = m.focused().map(|c| c.id.clone());

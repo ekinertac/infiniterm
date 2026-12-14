@@ -88,7 +88,7 @@ All 500-odd schemes from iTerm2-Color-Schemes ship with the app; Violite is the 
 
 ## UI themes
 
-The look of the app is not in `settings.json`. It lives in `ui-themes/<name>.json` in the config folder, one file per look. `"ui.theme"` in `settings.json` picks the file (default `"default"`). "UI theme: switch…" in the palette lists them and previews each one live; `Escape` puts the old look back. A file applies as you save it. A file with a mistake is not applied: a notice says why and the look you had stays. To make another look, copy `ui-themes/default.json` and change it. The default file is created at the first launch and lists every key as a commented example with its default.
+The look of the app is not in `settings.json`. It lives in `ui-themes/<name>.json` in the config folder, one file per look. `"ui.theme"` in `settings.json` picks the file (default `"default"`). "UI theme: switch…" in the palette lists them and previews each one live; `Escape` puts the old look back. "UI theme: open the file, beside the defaults" opens the file in force in an editor card, next to `default.json`; the UI Theme page of the settings window edits the same file. A file applies as you save it. A file with a mistake is not applied: a notice says why and the look you had stays. To make another look, copy `ui-themes/default.json` and change it. The default file is created at the first launch and lists every key as a commented example with its default.
 
 A ui theme holds these keys:
 
