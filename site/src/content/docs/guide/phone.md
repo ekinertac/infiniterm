@@ -1,9 +1,9 @@
 ---
 title: iPhone app
-description: The iPhone companion app, in development. See your cards and their agent state, answer an agent from your phone, and pair it with a Mac using ift phone add.
+description: The iPhone companion app, free on the App Store. See your cards and their agent state, answer an agent from your phone, and pair it with a Mac using ift phone add.
 ---
 
-> **In development.** The iPhone app is not released. It is not in the App Store yet. It will be published there later, so do not look for it there now. This page describes how it will work.
+[Download infiniterm for iPhone on the App Store](https://apps.apple.com/app/id6833690789). It is free and needs iOS 17 or later. It was made by Tarık Kavaz, and its [support page](/ios/support/) and [privacy policy](/ios/privacy/) are on this site.
 
 The iPhone app shows the canvas of a Mac that runs infiniterm. Its main use is to answer or prompt a Claude Code agent when you are away from the Mac.
 
@@ -35,7 +35,7 @@ The app is an ssh client. It reaches the Mac through Tailscale, to the Mac's own
 
    The name is yours: letters, digits, `-` and `_`, up to 32 characters. The command makes a key for that phone and prints a QR code.
 
-2. On the phone, open the app. On the host list, tap "Scan the Mac's code" and point the camera at the code. The iPhone Camera app also works.
+2. On the phone, open the app. Tap +, then Add host, and tap "Scan the host's code". Point the camera at the code. The iPhone Camera app also works.
 
 3. The Mac appears in the host list, ready to connect.
 
