@@ -56,7 +56,7 @@ Big items only, in rough order. No dates.
 - **Remote files:** editor and diff cards on a server's files, so `ift file` and `EDITOR=ift` work in a remote window.
 - **Windows and Linux:** both build from the same source, with known gaps. Windows has an experimental download (`scoop bucket add infiniterm https://github.com/ekinertac/scoop-bucket`, then `scoop install infiniterm/infiniterm`, or the zip; not signed, tested on Windows 11 only, no in-app updates), and a Mac can join its terminal cards. Linux has an installer that works on Ubuntu 24.04 (x86_64), but the app has only been run on a machine with no screen. Neither has a browser card yet. Windows servers for `ift connect` wait for a session daemon there. macOS is the supported platform.
 - **Editor palette:** go to file and pick a syntax from inside an editor card.
-- **A phone app:** an iPhone app is in development, not in the App Store yet. See [the guide](https://infiniterm.app/guide/phone/).
+- **Done: an iPhone app.** [infiniterm for iPhone](https://apps.apple.com/app/id6833690789) is free on the App Store: see your cards and their agent state, and answer an agent from your phone. See [the guide](https://infiniterm.app/guide/phone/).
 
 ## Building from source
 

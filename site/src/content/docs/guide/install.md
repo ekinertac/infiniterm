@@ -5,6 +5,8 @@ description: Download the app, put ift on your PATH, and wire up agent state.
 
 infiniterm runs on Apple Silicon Macs with macOS 13 or later. It is free for personal use; paid work, freelance included, needs a [commercial licence](https://infiniterm.lemonsqueezy.com/checkout/buy/0b6837dd-c037-493e-a530-72f6273fdf3c), $29 per person, one time.
 
+There is also a free [iPhone app](https://apps.apple.com/app/id6833690789). It shows the cards of your Mac with their agent state and lets you answer an agent when you are away from the Mac. See [iPhone app](../phone/) to set it up.
+
 ## Install
 
 ```sh
@@ -162,3 +164,4 @@ The first time you open a newer version after an update, the changelog appears i
 - "Help: open the changelog" in the palette shows what changed in each release, newest first, as a page card beside the one you are on. It is the same text as the what's-new sheet, in a card you can keep.
 - `Cmd` + scroll zooms, `Cmd` + drag pans. Bare scroll and drag belong to the card under the pointer.
 - `Cmd 2` fits every card in the window, `Cmd 1` fits the focused one.
+- To answer an agent from your phone, install the [iPhone app](https://apps.apple.com/app/id6833690789) and run `ift phone add iphone` on the Mac. It prints a QR code the app scans. See [iPhone app](../phone/).

@@ -5,6 +5,8 @@ description: The iPhone companion app for infiniterm. Follow an AI coding agent 
 
 Your terminal cards, on your phone. Leave an AI coding agent such as Claude Code working on your computer, then follow it and answer it from your iPhone.
 
+[Download on the App Store](https://apps.apple.com/app/id6833690789)
+
 ## What it does
 
 - See every workspace and card, and which agents are waiting for you.
