@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-23
+
+- Fixed: after Cmd+1 on a card you had made bigger than the default size and then split, moving between its halves moved the view onto the half. The view now stays on the whole card, as it already did for a card of the default size.
+
 ## 0.6.23 (build 1906), 2026-12-14
 
 ### 2026-12-14

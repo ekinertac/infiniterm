@@ -15,6 +15,11 @@ use crate::navigate::{ensure_visible, REVEAL_PADDING};
 use crate::saved_layout::CardKind;
 use crate::viewport::{bounding_rect, fit_rect_with, Viewport, MAX_FIT_SCALE, MAX_SCALE};
 
+/// How much of the box around a split card's pieces they must cover to still
+/// count as one slot (`Model::slot_bounds`). The gaps between halves take a
+/// percent or two; a half dragged away leaves the box mostly empty.
+const SLOT_FILLED: f64 = 0.9;
+
 /// Direction words that read as English in a command label: "Swap card
 /// with the one to the up" is what the raw direction gives, and labels are
 /// what the palette lists.
@@ -166,9 +171,12 @@ impl Model {
             }
         }
         let widened = bounding_rect(&rects)?;
-        let one = self.default_size();
-        // Still one slot? Then the pieces belong together.
-        if widened.w <= one.w + self.gap() && widened.h <= one.h + self.gap() {
+        // Still one slot? The pieces belong together when they fill the box
+        // around them, gaps aside. Compared with the DEFAULT card size, the
+        // halves of a card resized bigger never fitted, and moving the focus
+        // between them moved the view (Ekin, 2026-12-23).
+        let filled: f64 = rects.iter().map(|r| r.w * r.h).sum();
+        if filled >= widened.w * widened.h * SLOT_FILLED {
             return Some(widened);
         }
         bounding_rect(cards)

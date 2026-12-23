@@ -5475,6 +5475,34 @@ mod tests {
         );
     }
 
+    // Ekin, 2026-12-23: his cards are bigger than the default size (resized,
+    // 2100x1200 against 2000x1125), and moving the focus between the halves
+    // of one moved the view. The halves still belong together: the slot
+    // test compared them with the DEFAULT card, not with each other.
+    #[test]
+    fn the_halves_of_a_card_bigger_than_the_default_still_make_one_slot() {
+        let mut h = Harness::new();
+        h.m.view_size = crate::grid::Size { w: 1400., h: 900. };
+        let id = h.focused().id.clone();
+        let one = h.m.default_size();
+        {
+            let c = h.m.card_mut(&id).unwrap();
+            c.rect.w = one.w * 1.3;
+            c.rect.h = one.h * 1.3;
+        }
+        let whole = h.m.card(&id).unwrap().rect;
+        h.run("canvas.zoom.fitCard");
+        h.run("card.split.down");
+        let card = h.m.focused().unwrap().clone();
+        let framed =
+            h.m.slot_bounds(&[card.rect], std::slice::from_ref(&card.soft_group_id))
+                .unwrap();
+        assert!(
+            (framed.h - whole.h).abs() < 1. && (framed.w - whole.w).abs() < 1.,
+            "the slot is the whole card: got {framed:?}, card was {whole:?}"
+        );
+    }
+
     // A half dragged away from its partner is not a slot any more, and
     // framing the pair would zoom out to nothing.
     #[test]
