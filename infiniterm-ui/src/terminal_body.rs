@@ -1632,9 +1632,10 @@ impl CardBody for TerminalBody {
                     .into_owned();
                 // A path in a joined terminal is the host's: the host opens
                 // it (#555). The system's handler here would look on this
-                // Mac's disk, so Shift does nothing for a path.
+                // Mac's disk, so Shift does nothing for a path, and nor does
+                // Alt (its folder is on the host, out of Finder's reach).
                 if self.remote_paths && f.kind == LinkKind::Path {
-                    return if modifiers.shift {
+                    return if modifiers.shift || modifiers.alt {
                         BodyAction::None
                     } else {
                         BodyAction::OpenOnHost {
@@ -1651,6 +1652,11 @@ impl CardBody for TerminalBody {
                         cwd: self.cwd.clone(),
                         shift: modifiers.shift,
                     };
+                }
+                // Cmd+Alt: the path shown in its folder, not opened. A URL
+                // above ignores Alt.
+                if modifiers.alt {
+                    return BodyAction::Reveal(self.resolve_against(&f.target, &home));
                 }
                 if modifiers.shift {
                     return BodyAction::OpenExternal {
@@ -2590,6 +2596,45 @@ mod tests {
         assert!(found.marked, "an OSC 8 link is underlined at rest");
         assert!(b.link_at(0, 0).is_none(), "plain text before it");
         assert!(b.link_at(16, 0).is_none(), "a file: address is not offered");
+    }
+
+    // Cmd+Alt+click on a path shows it in its folder instead of opening it
+    // (Ekin, 2026-12-24); plain Cmd+click still opens, and a URL ignores Alt.
+    #[test]
+    fn cmd_alt_click_on_a_path_reveals_it_and_cmd_click_still_opens() {
+        let name = format!("ift-reveal-{}.txt", std::process::id());
+        let file = std::path::Path::new("/tmp").join(&name);
+        std::fs::write(&file, "x").unwrap();
+        let mut b = body();
+        b.feed(format!("see {name} or https://example.com/x\r\n").as_bytes());
+        let frame = b
+            .grid
+            .frame(&infiniterm_term::palette::Palette::default_palette());
+        b.refresh_links(&frame, &[0]);
+        let at = |col: f64| Point {
+            x: PAD + col * 8.4 + 1.,
+            y: PAD + 1.,
+        };
+        let url_col = (4 + name.len() + 4) as f64;
+        let cmd = gpui::Modifiers {
+            platform: true,
+            ..Default::default()
+        };
+        let cmd_alt = gpui::Modifiers { alt: true, ..cmd };
+        let left = gpui::MouseButton::Left;
+        assert_eq!(
+            b.mouse_down(at(5.), left, &cmd_alt, 1),
+            BodyAction::Reveal(format!("/tmp/{name}"))
+        );
+        assert!(matches!(
+            b.mouse_down(at(5.), left, &cmd, 1),
+            BodyAction::Open(_)
+        ));
+        assert!(matches!(
+            b.mouse_down(at(url_col + 2.), left, &cmd_alt, 1),
+            BodyAction::OpenLink { .. }
+        ));
+        std::fs::remove_file(&file).unwrap();
     }
 
     // The word rule stops at the colon of `https://`, so a double-click on

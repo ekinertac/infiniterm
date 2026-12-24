@@ -1578,6 +1578,12 @@ impl AppView {
             crate::body::BodyAction::PasteImage { ext, bytes } => {
                 self.send_to_host(id, vec![crate::runtime::HostItem::Image { ext, bytes }]);
             }
+            crate::body::BodyAction::Reveal(path) => {
+                if let Err(e) = infiniterm_core::links_fs::reveal_in_finder(&path) {
+                    self.model
+                        .notify(format!("could not show it in Finder: {e}"));
+                }
+            }
             crate::body::BodyAction::OpenExternal { url, path } => {
                 let result = match (url, path) {
                     (Some(url), _) => infiniterm_core::links_fs::open_url(url.as_str()),

@@ -8,6 +8,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ### 2026-12-24
 
+- Cmd+Alt+click on a path in a terminal shows the file selected in its folder in the Finder, instead of opening it. Cmd+click still opens it.
 - New palette command "Git: open the repository on GitHub": the GitHub page of the repository the focused card is in, in your default browser. Shift+Enter on it in the palette opens it in a browser card beside the card instead. A terminal in a repository also has "Open on GitHub" in its right-click menu.
 
 ### 2026-12-23

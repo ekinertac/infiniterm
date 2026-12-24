@@ -44,6 +44,9 @@ pub enum BodyAction {
         cwd: String,
         shift: bool,
     },
+    /// Cmd+Alt+click on a path (Ekin, 2026-12-24): the file shown selected in
+    /// its folder (`open -R`), not opened. The path is already absolute.
+    Reveal(String),
     /// Cmd+Shift+click: the system's handler.
     OpenExternal {
         url: Option<String>,
