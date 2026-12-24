@@ -92,6 +92,8 @@ Hold `Cmd` over a link or a path that exists and it underlines; `Cmd` + click op
 
 Only local branches are listed. Set `"ui.hideRemoteBranches": false` in `settings.json` to list the remote branches too. Picking a remote branch that has no local branch makes a local branch that tracks it.
 
+"Git: open the repository on GitHub" opens the GitHub page of the repository the focused card is in, read from its `origin` remote. It opens the way a Cmd+clicked link does: a browser card beside the card, or the system browser when `terminal.reverseLinkClick` is on. Only GitHub remotes are known.
+
 ## Claude Code's fullscreen mode
 
 Claude Code's `/tui fullscreen` mode does not work properly in infiniterm: most of it misbehaves, and there is no fix planned. Run `/tui default` in the Claude Code session, which is the way to use it here.

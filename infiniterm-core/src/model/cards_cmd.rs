@@ -2479,6 +2479,33 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
             m.effects.push(Effect::GitInit(dir));
         })
     });
+    // The repository the card is in, on GitHub (Ekin, 2026-12-24): its
+    // `origin` remote from `.git/config` (`git_repo::github_repo`, what links
+    // `#123` in a terminal), opened the way a Cmd+clicked link opens, a browser
+    // card beside this one or the system browser (`terminal.reverseLinkClick`).
+    r.register(
+        "git.openRemote",
+        "Git: open the repository on GitHub",
+        |m| {
+            m.with_active_card(|m, id| {
+                let Some(card) = m.card(&id) else {
+                    return;
+                };
+                let dir = card.path.clone().unwrap_or_else(|| card.cwd.clone());
+                let Some(repo) = crate::git_repo::github_repo(&dir) else {
+                    m.notify("no GitHub remote for this card's folder");
+                    return;
+                };
+                let url = repo.page_url();
+                if crate::ift::link_in_card(false, m.config.terminal.reverse_link_click) {
+                    let plan = crate::ift::url_plan(&url, &dir);
+                    m.open_in_card(plan, Some(&id));
+                } else {
+                    m.effects.push(Effect::OpenUrl(url));
+                }
+            })
+        },
+    );
     // The diff's twin (#373): an editor card on the folder this card is in,
     // its tree rooted there, the plan `ift <dir>` makes.
     r.register("card.open.editor", "Editor: open this card's folder", |m| {

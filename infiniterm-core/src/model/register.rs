@@ -1644,6 +1644,50 @@ mod tests {
         assert!(effects.contains(&Effect::GitInit("/h/sub".into())));
     }
 
+    // "Git: open the repository on GitHub": the origin remote of the card's
+    // folder (a subfolder of the checkout too), opened as a link opens; a
+    // folder with no GitHub remote says so.
+    #[test]
+    fn git_open_remote_opens_the_repositorys_page() {
+        let root = std::env::temp_dir().join(format!("ift-remote-{}", std::process::id()));
+        let sub = root.join("src");
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(
+            root.join(".git/config"),
+            "[remote \"origin\"]\n\turl = git@github.com:ekinertac/infiniterm.git\n",
+        )
+        .unwrap();
+        let mut h = Harness::new();
+        let id = h.m.add_card(&sub.to_string_lossy(), NewCard::default());
+        h.m.set_focus(Some(&id));
+        h.run("git.openRemote");
+        let page = "https://github.com/ekinertac/infiniterm";
+        assert!(
+            h.m.cards
+                .iter()
+                .any(|c| c.kind == CardKind::Browser && c.url.as_deref() == Some(page)),
+            "a browser card beside it"
+        );
+        h.m.config.terminal.reverse_link_click = true;
+        h.m.set_focus(Some(&id));
+        let effects = h.run("git.openRemote");
+        assert!(
+            effects.contains(&Effect::OpenUrl(page.into())),
+            "or the system browser"
+        );
+        let other = h.m.add_card("/", NewCard::default());
+        h.m.set_focus(Some(&other));
+        h.m.notice = None;
+        h.run("git.openRemote");
+        assert!(h
+            .m
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.contains("no GitHub remote")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     // Cmd+Shift+F (#602): the pattern is asked, the ui is told to search, the
     // hits are the palette's rows, and a pick opens the file as a tab with the
     // line set for the body.

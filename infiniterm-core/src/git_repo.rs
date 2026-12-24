@@ -22,6 +22,11 @@ pub struct Repo {
 }
 
 impl Repo {
+    /// The repository's own page ("Git: open the repository on GitHub").
+    pub fn page_url(&self) -> String {
+        format!("https://github.com/{}/{}", self.owner, self.name)
+    }
+
     /// The page for issue or pull request `number` (GitHub redirects the
     /// issue address to the pull request when it is one).
     pub fn issue_url(&self, number: &str) -> String {

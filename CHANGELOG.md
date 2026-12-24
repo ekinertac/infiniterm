@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-24
+
+- New palette command "Git: open the repository on GitHub": the GitHub page of the repository the focused card is in, opened as a Cmd+clicked link opens (a browser card beside it, or the system browser with `terminal.reverseLinkClick`).
+
 ### 2026-12-23
 
 - Fixed: after Cmd+1 on a card you had made bigger than the default size and then split, moving between its halves moved the view onto the half. The view now stays on the whole card, as it already did for a card of the default size.
