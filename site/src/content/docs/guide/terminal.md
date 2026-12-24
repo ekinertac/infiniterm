@@ -92,7 +92,7 @@ Hold `Cmd` over a link or a path that exists and it underlines; `Cmd` + click op
 
 Only local branches are listed. Set `"ui.hideRemoteBranches": false` in `settings.json` to list the remote branches too. Picking a remote branch that has no local branch makes a local branch that tracks it.
 
-"Git: open the repository on GitHub" opens the GitHub page of the repository the focused card is in, read from its `origin` remote. It opens the way a Cmd+clicked link does: a browser card beside the card, or the system browser when `terminal.reverseLinkClick` is on. Only GitHub remotes are known.
+"Git: open the repository on GitHub" opens the GitHub page of the repository the focused card is in, read from its `origin` remote, in your default browser. Pick it with `Shift Enter` in the palette to open it in a browser card beside the card instead. A terminal card in a repository has it in its right-click menu as "Open on GitHub". Only GitHub remotes are known.
 
 ## Claude Code's fullscreen mode
 

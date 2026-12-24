@@ -228,6 +228,8 @@ impl AppView {
                     let id = item.item.id.clone();
                     self.model.note_use(source, &id);
                     self.model.close_palette(true);
+                    // Shift+Enter: the command's other way, if it has one.
+                    self.model.run_shifted = k.modifiers.shift;
                     self.model.palette_run(source, &id);
                 }
             }
@@ -256,6 +258,8 @@ impl AppView {
             self.model.palette_preview(source, id.as_deref());
         }
         self.perform_effects();
+        // A pick that ran no command (a greyed row, a theme) left it set.
+        self.model.run_shifted = false;
         taken
     }
 

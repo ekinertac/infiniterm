@@ -2481,8 +2481,10 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
     });
     // The repository the card is in, on GitHub (Ekin, 2026-12-24): its
     // `origin` remote from `.git/config` (`git_repo::github_repo`, what links
-    // `#123` in a terminal), opened the way a Cmd+clicked link opens, a browser
-    // card beside this one or the system browser (`terminal.reverseLinkClick`).
+    // `#123` in a terminal), in the system browser (Ekin, the same day: not
+    // the browser card). Shift+Enter in the palette (`Model::run_shifted`)
+    // opens it in a browser card beside this one instead. The terminal's
+    // right-click menu has it as "Open on GitHub" (`context_menu::git_rows`).
     r.register(
         "git.openRemote",
         "Git: open the repository on GitHub",
@@ -2497,7 +2499,7 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
                     return;
                 };
                 let url = repo.page_url();
-                if crate::ift::link_in_card(false, m.config.terminal.reverse_link_click) {
+                if m.run_shifted {
                     let plan = crate::ift::url_plan(&url, &dir);
                     m.open_in_card(plan, Some(&id));
                 } else {

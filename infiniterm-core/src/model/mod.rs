@@ -1050,6 +1050,11 @@ pub struct Model {
     /// Whether the view is FRAMING one card (`canvas.zoom.fitCard`): while
     /// it holds, moving focus re-fits the view instead of nudging.
     pub framing: bool,
+    /// The command was picked in the palette with Shift+Enter: its other way,
+    /// for a command that has one ("Git: open the repository on GitHub" opens
+    /// a browser card instead of the system browser). Cleared after every run
+    /// (`register::run_with_effects`), so it never leaks into the next command.
+    pub run_shifted: bool,
     /// The card `canvas.zoom.fitCard` framed, while framing holds: Cmd+1 on
     /// it again enters reading mode.
     pub framed_card: Option<String>,
@@ -1365,6 +1370,7 @@ impl Model {
             view_size: Size { w: 0., h: 0. },
             fit_pending: Vec::new(),
             framing: false,
+            run_shifted: false,
             framed_card: None,
             reading: None,
             pending_scale: None,

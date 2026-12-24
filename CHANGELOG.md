@@ -8,7 +8,7 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ### 2026-12-24
 
-- New palette command "Git: open the repository on GitHub": the GitHub page of the repository the focused card is in, opened as a Cmd+clicked link opens (a browser card beside it, or the system browser with `terminal.reverseLinkClick`).
+- New palette command "Git: open the repository on GitHub": the GitHub page of the repository the focused card is in, in your default browser. Shift+Enter on it in the palette opens it in a browser card beside the card instead. A terminal in a repository also has "Open on GitHub" in its right-click menu.
 
 ### 2026-12-23
 

@@ -208,6 +208,7 @@ pub fn run_with_effects(m: &mut Model, r: &CommandRegistry<Model>, id: &str) {
         }
         r.run(&next, m);
     }
+    m.run_shifted = false;
 }
 
 #[cfg(test)]
@@ -1645,8 +1646,9 @@ mod tests {
     }
 
     // "Git: open the repository on GitHub": the origin remote of the card's
-    // folder (a subfolder of the checkout too), opened as a link opens; a
-    // folder with no GitHub remote says so.
+    // folder (a subfolder of the checkout too), in the system browser; with
+    // Shift+Enter in the palette, a browser card; no GitHub remote says so,
+    // and the shift is gone after the run.
     #[test]
     fn git_open_remote_opens_the_repositorys_page() {
         let root = std::env::temp_dir().join(format!("ift-remote-{}", std::process::id()));
@@ -1661,21 +1663,22 @@ mod tests {
         let mut h = Harness::new();
         let id = h.m.add_card(&sub.to_string_lossy(), NewCard::default());
         h.m.set_focus(Some(&id));
-        h.run("git.openRemote");
         let page = "https://github.com/ekinertac/infiniterm";
+        let effects = h.run("git.openRemote");
+        assert!(
+            effects.contains(&Effect::OpenUrl(page.into())),
+            "the system browser"
+        );
+        assert!(!h.m.cards.iter().any(|c| c.kind == CardKind::Browser));
+        h.m.run_shifted = true;
+        h.run("git.openRemote");
         assert!(
             h.m.cards
                 .iter()
                 .any(|c| c.kind == CardKind::Browser && c.url.as_deref() == Some(page)),
-            "a browser card beside it"
+            "Shift+Enter: a browser card beside it"
         );
-        h.m.config.terminal.reverse_link_click = true;
-        h.m.set_focus(Some(&id));
-        let effects = h.run("git.openRemote");
-        assert!(
-            effects.contains(&Effect::OpenUrl(page.into())),
-            "or the system browser"
-        );
+        assert!(!h.m.run_shifted, "cleared after the run");
         let other = h.m.add_card("/", NewCard::default());
         h.m.set_focus(Some(&other));
         h.m.notice = None;

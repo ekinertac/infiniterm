@@ -30,6 +30,9 @@ pub const BRANCH_PICK: &str = "git.switchBranch.to:";
 /// The command of the row a terminal outside any repository shows instead.
 const GIT_INIT: &str = "git.init";
 
+/// The command of the Open on GitHub row a terminal in a repository shows.
+const OPEN_REMOTE: &str = "git.openRemote";
+
 /// The command of a spelling suggestion row (#850), before the guess's index
 /// (`editor.spelling.use:0`); `Model::menu_spell_pick` takes it apart.
 pub const SPELL_PICK: &str = "editor.spelling.use:";
@@ -610,13 +613,24 @@ pub fn git_rows(branches: Option<&[Branch]>) -> Vec<Row> {
     rows.push(Row::Separator);
     rows.extend(branches.iter().filter(|b| b.remote).map(item));
     let rows = tidy(rows);
+    // The repository's page in the system browser (Ekin, 2026-12-24). In any
+    // repository: one with no GitHub remote gets the command's notice.
+    let open = Row::Item {
+        command: OPEN_REMOTE.into(),
+        title: "Open on GitHub".into(),
+        chord: None,
+        enabled: true,
+    };
     if rows.is_empty() {
-        return vec![];
+        return vec![open];
     }
-    vec![Row::Submenu {
-        title: "Switch Branch".into(),
-        rows,
-    }]
+    vec![
+        Row::Submenu {
+            title: "Switch Branch".into(),
+            rows,
+        },
+        open,
+    ]
 }
 
 /// The spelling rows (#850), TextEdit's: the guesses, best first, or a
@@ -982,18 +996,26 @@ mod tests {
             .iter()
             .any(|r| matches!(r, Row::Item { command, title, .. }
                 if command == "git.init" && title == "Git Init")));
-        assert_eq!(git_rows(Some(&[])), vec![]);
+        // A repository has Open on GitHub, also with no commit yet; outside
+        // one there is no such row.
+        let open = item("git.openRemote", "Open on GitHub", true);
+        assert!(built.contains(&open));
+        assert!(!built_without_repo().contains(&open));
+        assert_eq!(git_rows(Some(&[])), vec![open.clone()]);
         // Only local branches: no trailing separator.
         assert_eq!(
             git_rows(Some(&[branch("refs/heads/main", true)])),
-            [Row::Submenu {
-                title: "Switch Branch".into(),
-                rows: vec![item(
-                    "git.switchBranch.to:refs/heads/main",
-                    "main (current)",
-                    false
-                )],
-            }]
+            [
+                Row::Submenu {
+                    title: "Switch Branch".into(),
+                    rows: vec![item(
+                        "git.switchBranch.to:refs/heads/main",
+                        "main (current)",
+                        false
+                    )],
+                },
+                open
+            ]
         );
         // An editor's menu has no git row.
         assert!(!command_ids(Area::Editor).contains(&"git.init"));
