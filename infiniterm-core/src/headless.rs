@@ -45,9 +45,49 @@ use crate::model::persist::RemoteApply;
 use crate::model::register::{describe_context, register_commands, run_with_effects};
 use crate::model::{Effect, Model};
 
-/// Where a running `ift serve` writes its pid, beside the canvas file.
+/// Where a running `ift serve` writes its pid: the data folder, beside the
+/// canvas file and `j.sock` (#922).
 pub fn serve_pid_file() -> PathBuf {
+    serve_file_in(&crate::paths::app_support_dir(), "serve.pid")
+}
+
+/// Where a detached `ift serve` writes its output, beside its pid file.
+pub fn serve_log_file() -> PathBuf {
+    serve_file_in(&crate::paths::app_support_dir(), "serve.log")
+}
+
+/// `name` in the data folder `dir`. Pure, so the default location is tested
+/// with no `INFINITERM_DATA_DIR`, which every other test sets.
+pub fn serve_file_in(dir: &Path, name: &str) -> PathBuf {
+    dir.join(name)
+}
+
+/// Where builds before 2026-12-26 wrote the pid: beside `infiniterm.sock`,
+/// which with no `INFINITERM_DATA_DIR` is the system's temporary folder. A
+/// Linux server's `/tmp` cleanup deleted it under a serve running for weeks,
+/// and then nothing could find that serve (#922). Read, never written, so a
+/// serve an older version started is still stopped and still counted.
+pub fn old_serve_pid_file() -> PathBuf {
     crate::paths::socket_path().with_file_name("serve.pid")
+}
+
+/// The pid files a running serve may have written: the current one first,
+/// then the old one when it is a different file.
+pub fn serve_pid_files() -> Vec<PathBuf> {
+    let (new, old) = (serve_pid_file(), old_serve_pid_file());
+    if new == old {
+        vec![new]
+    } else {
+        vec![new, old]
+    }
+}
+
+/// The `ift serve` running for this data dir, found through either pid file:
+/// its pid and the file that named it.
+pub fn running_serve() -> Option<(u32, PathBuf)> {
+    serve_pid_files()
+        .into_iter()
+        .find_map(|f| live_serve(&f).map(|pid| (pid, f)))
 }
 
 /// Whether a process's command line is `ift serve ...`: the first word's file
@@ -668,6 +708,28 @@ mod tests {
             "/Applications/infiniterm.app/Contents/MacOS/infiniterm"
         ));
         assert!(!is_serve_command(""));
+    }
+
+    // #922: with no INFINITERM_DATA_DIR the pid file and the log go in the data
+    // folder, never in the temporary folder the socket uses, which a Linux
+    // server cleans under a serve running for weeks.
+    #[test]
+    fn serve_files_live_in_the_data_folder_not_the_temporary_one() {
+        let home = Path::new("/home/u");
+        let data = crate::paths::default_data_dir(home, None, true);
+        assert!(
+            data.starts_with("/home/u/.local/share"),
+            "{}",
+            data.display()
+        );
+        assert_eq!(serve_file_in(&data, "serve.pid"), data.join("serve.pid"));
+        assert_eq!(serve_file_in(&data, "serve.log"), data.join("serve.log"));
+        let tmp = crate::paths::socket_path_for(None);
+        assert!(
+            tmp.starts_with(std::env::temp_dir()),
+            "the socket is in temp"
+        );
+        assert!(!serve_file_in(&data, "serve.pid").starts_with(std::env::temp_dir()));
     }
 
     #[test]

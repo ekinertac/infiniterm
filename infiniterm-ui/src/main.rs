@@ -575,8 +575,14 @@ fn main() {
     // is unix-only, so there is nothing to take over from elsewhere.
     #[cfg(unix)]
     {
-        use infiniterm_core::headless::{serve_pid_file, stop_running_serve, ServeStop};
-        match stop_running_serve(&serve_pid_file(), std::time::Duration::from_secs(10)) {
+        use infiniterm_core::headless::{running_serve, stop_running_serve, ServeStop};
+        // Through whichever pid file names it: an older serve wrote the old
+        // one, in the temporary folder (#922).
+        let stop = match running_serve() {
+            Some((_, file)) => stop_running_serve(&file, std::time::Duration::from_secs(10)),
+            None => ServeStop::NotRunning,
+        };
+        match stop {
             ServeStop::NotRunning => {}
             ServeStop::Stopped => eprintln!("[infiniterm] took over from ift serve"),
             ServeStop::Stuck(pid) => {

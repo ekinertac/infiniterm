@@ -25,7 +25,9 @@ use std::process::{Command, ExitCode, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use infiniterm_core::headless::{live_serve, serve_pid_file, Host, HostIo};
+use infiniterm_core::headless::{
+    live_serve, running_serve, serve_log_file, serve_pid_file, Host, HostIo,
+};
 use infiniterm_core::paths;
 
 /// How long `--detach` waits for the host to answer, and `--stop` for it to go.
@@ -57,7 +59,7 @@ fn socket_in_use() -> bool {
 }
 
 fn foreground() -> ExitCode {
-    if let Some(pid) = live_serve(&serve_pid_file()) {
+    if let Some((pid, _)) = running_serve() {
         eprintln!("ift: already serving (pid {pid})");
         return ExitCode::from(1);
     }
@@ -72,6 +74,9 @@ fn foreground() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    // The data folder exists once `Host::start` has bound `j.sock` there; made
+    // anyway, so a write never fails on a first run.
+    let _ = std::fs::create_dir_all(paths::app_support_dir());
     if let Err(e) = std::fs::write(serve_pid_file(), std::process::id().to_string()) {
         eprintln!("ift: could not write {}: {e}", serve_pid_file().display());
         host.stop();
@@ -100,8 +105,7 @@ fn foreground() -> ExitCode {
 /// Starts a serve of this same binary in a session of its own, its output in
 /// `serve.log` beside the canvas file, and waits until it answers.
 fn detach() -> ExitCode {
-    if live_serve(&serve_pid_file()).is_some() && UnixStream::connect(paths::join_socket()).is_ok()
-    {
+    if running_serve().is_some() && UnixStream::connect(paths::join_socket()).is_ok() {
         println!("already serving");
         return ExitCode::SUCCESS;
     }
@@ -109,7 +113,8 @@ fn detach() -> ExitCode {
         eprintln!("ift: cannot find myself");
         return ExitCode::from(1);
     };
-    let log = paths::socket_path().with_file_name("serve.log");
+    let log = serve_log_file();
+    let _ = std::fs::create_dir_all(paths::app_support_dir());
     let Ok(out) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -156,7 +161,8 @@ fn detach() -> ExitCode {
 }
 
 fn stop() -> ExitCode {
-    let Some(pid) = live_serve(&serve_pid_file()) else {
+    // Either pid file: a serve an older version started wrote the old one.
+    let Some((pid, file)) = running_serve() else {
         eprintln!("ift: no `ift serve` is running here");
         return ExitCode::from(1);
     };
@@ -164,7 +170,7 @@ fn stop() -> ExitCode {
     unsafe { libc::kill(pid as i32, libc::SIGTERM) };
     let deadline = Instant::now() + WAIT;
     while Instant::now() < deadline {
-        if live_serve(&serve_pid_file()).is_none() {
+        if live_serve(&file).is_none() {
             println!("stopped");
             return ExitCode::SUCCESS;
         }

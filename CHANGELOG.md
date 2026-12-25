@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-26
+
+- Fixed: on a Linux server, `ift serve --stop` could not find an `ift serve` that had run for weeks, and `ift serve --detach` started a second one. Its pid file and log were in `/tmp`, which the system cleans; they are in the data folder now (`~/.local/share/...`). A serve started by an older version is still found.
+
 ### 2026-12-24
 
 - Cmd+Alt+click on a path in a terminal shows the file selected in its folder in the Finder, instead of opening it. Cmd+click still opens it.
