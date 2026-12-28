@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-29
+
+- Fixed: bold text in a terminal that had the same colour as the text before it was drawn in the normal weight, so Claude Code's bold sentences looked plain; and selecting a word inside bold text made the text after the selection bold instead. The same happened to bold words on a page card and italic words in an editor.
+
 ## 0.6.24 (build 1919), 2026-12-29
 
 ### 2026-12-29

@@ -1963,6 +1963,7 @@ fn shape_row(
             icons,
         };
     }
+    crate::text::separate_font_runs(&mut runs);
     let line = window
         .text_system()
         .shape_line(SharedString::from(text), font_size, &runs, None);

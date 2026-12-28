@@ -421,6 +421,8 @@ impl CardBody for PageBody {
                         strikethrough: None,
                     });
                 }
+                // Bold inside a line of one colour (`text::separate_font_runs`).
+                crate::text::separate_font_runs(&mut runs);
                 let shaped = window.text_system().shape_line(
                     SharedString::from(text),
                     font_size,

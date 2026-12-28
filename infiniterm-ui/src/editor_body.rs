@@ -4992,7 +4992,9 @@ impl CardBody for EditorBody {
                         char_to_byte(&line_text, vrow.b),
                     );
                     let shown = &line_text[ba..bb];
-                    let row_runs = slice_runs(runs, ba, bb);
+                    let mut row_runs = slice_runs(runs, ba, bb);
+                    // Italic in a line of one colour (`text::separate_font_runs`).
+                    crate::text::separate_font_runs(&mut row_runs);
                     let mut hasher = std::collections::hash_map::DefaultHasher::new();
                     use std::hash::{Hash, Hasher};
                     shown.hash(&mut hasher);
