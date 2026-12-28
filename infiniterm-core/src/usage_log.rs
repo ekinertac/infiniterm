@@ -30,6 +30,10 @@ pub const MOUSE_GESTURES: &[(&str, &str)] = &[
     ("mouse.canvas.pan", "Mouse: pan the canvas by dragging"),
     ("mouse.marquee", "Mouse: drag a rectangle to select cards"),
     (
+        "mouse.drawCard",
+        "Mouse: Shift+drag a rectangle to make a terminal card",
+    ),
+    (
         "mouse.selection.drag",
         "Mouse: drag several selected cards together",
     ),

@@ -368,9 +368,10 @@ impl AppView {
                     return;
                 }
                 // A left press that missed every card deselects, and a drag
-                // from it draws the selection rectangle (Shift adds to what
-                // is selected). It does not pan: Cmd+drag and the middle
-                // button do.
+                // from it draws the selection rectangle. With Shift the
+                // rectangle is a new terminal card instead (2026-12-29; it
+                // used to add to the selection, which Cmd+click still does).
+                // It does not pan: Cmd+drag and the middle button do.
                 if button == 0 {
                     self.left_on_canvas = true;
                     let at = world_pos_of(p, self.model.viewport);
@@ -378,7 +379,8 @@ impl AppView {
                         start: p,
                         from: at,
                         to: at,
-                        kept: e.modifiers.shift.then(|| self.model.selected_ids()),
+                        kept: None,
+                        create: e.modifiers.shift,
                         before: (
                             self.model.selection.focused_id.clone(),
                             self.model.selection.extra.clone(),
@@ -580,8 +582,10 @@ impl AppView {
             }
             if mq.active {
                 mq.to = world_pos_of(p, self.model.viewport);
-                let (rect, from, kept) = (mq.rect(), mq.from, mq.kept.clone());
-                self.model.marquee_select(rect, from, kept.as_deref());
+                if !mq.create {
+                    let (rect, from, kept) = (mq.rect(), mq.from, mq.kept.clone());
+                    self.model.marquee_select(rect, from, kept.as_deref());
+                }
                 self.redraw = true;
             }
             return;
@@ -793,6 +797,13 @@ impl AppView {
             }
         }
         if let Some(mq) = self.marquee.take() {
+            if mq.active && mq.create {
+                self.note_use("mouse.drawCard");
+                self.model.new_terminal_in(mq.rect());
+                self.redraw = true;
+                self.perform_effects();
+                return;
+            }
             if mq.active {
                 self.note_use("mouse.marquee");
                 self.model.marquee_done();

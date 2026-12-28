@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-29
+
+- Shift+drag on empty canvas draws a new terminal card: a terminal opens in the rectangle when you let go, on the grid and at least the smallest card size. A rectangle over a card makes nothing. Shift+drag used to add to the selection; Cmd+click still adds a card to it or takes one out.
+
 ### 2026-12-26
 
 - Fixed: on a Linux server, `ift serve --stop` could not find an `ift serve` that had run for weeks, and `ift serve --detach` started a second one. Its pid file and log were in `/tmp`, which the system cleans; they are in the data folder now (`~/.local/share/...`). A serve started by an older version is still found.

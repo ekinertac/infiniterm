@@ -4307,6 +4307,54 @@ mod tests {
         assert!(h.m.typing_along().is_empty(), "nor does it share its text");
     }
 
+    // Shift+drag on bare canvas makes a terminal card in the drawn rectangle,
+    // on the grid and at least the smallest card; over a card it makes none.
+    #[test]
+    fn a_drawn_rectangle_becomes_a_terminal_card_unless_it_covers_one() {
+        let mut h = Harness::new();
+        let first = h.focused().rect;
+        let before = h.m.cards.len();
+        let far = Rect {
+            x: first.x + first.w + 5003.,
+            y: first.y + 7.,
+            w: 903.,
+            h: 611.,
+        };
+        assert!(h.m.new_terminal_in(far));
+        assert_eq!(h.m.cards.len(), before + 1);
+        let made = h.focused().clone();
+        assert_eq!(made.kind, CardKind::Terminal);
+        assert_eq!(
+            made.rect,
+            crate::grid::snap_rect(far),
+            "snapped to the grid"
+        );
+        // A tiny rectangle grows to the smallest card.
+        let tiny = Rect {
+            x: far.x,
+            y: far.y + 5000.,
+            w: 10.,
+            h: 10.,
+        };
+        assert!(h.m.new_terminal_in(tiny));
+        let r = h.focused().rect;
+        assert_eq!(
+            (r.w, r.h),
+            (crate::resize::MIN_CARD_W, crate::resize::MIN_CARD_H)
+        );
+        // Over the first card: nothing, and a notice.
+        let n = h.m.cards.len();
+        h.m.notice = None;
+        assert!(!h.m.new_terminal_in(first));
+        assert_eq!(h.m.cards.len(), n);
+        assert!(h
+            .m
+            .notice
+            .as_deref()
+            .is_some_and(|t| t.contains("covers a card")));
+        assert!(none_overlap(&h));
+    }
+
     // Two clusters on one workspace, one moved far away: Cmd+T puts the new
     // card in the cluster of the card it was pressed on, not in a hole of
     // the whole canvas (Ekin, 2026-12-07).

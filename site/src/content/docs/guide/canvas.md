@@ -95,7 +95,8 @@ Interface size is separate from zoom: `Cmd Shift =` and `Cmd Shift -` make the a
 
 Several cards can be selected at once, and close, split, fit and group then act on all of them:
 
-- Drag on empty canvas to draw a selection rectangle. Every card it touches is selected, and the card nearest where the drag started gets the focus. `Shift` + drag adds to the selection, and `Escape` during the drag puts the previous selection back. A click without a drag deselects.
+- Drag on empty canvas to draw a selection rectangle. Every card it touches is selected, and the card nearest where the drag started gets the focus. `Escape` during the drag puts the previous selection back. A click without a drag deselects.
+- `Shift` + drag on empty canvas draws a new terminal card: when you let go, a terminal opens in the rectangle, on the grid and at least the smallest card size. A rectangle over a card makes nothing. `Escape` during the drag cancels it.
 - `Cmd` + click a card to add it, or a selected card to take it out. On the one card you are in, `Cmd` + click still opens links.
 - `Shift` + click on a card's body, label or frame also adds it or takes it out.
 - `Cmd A` selects every card of the workspace ("Focus: select every card" in the palette). In a locked editor or browser card `Cmd A` stays the text's or the page's.

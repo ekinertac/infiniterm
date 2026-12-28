@@ -234,8 +234,12 @@ pub struct Marquee {
     pub start: infiniterm_core::grid::Point,
     pub from: infiniterm_core::grid::Point,
     pub to: infiniterm_core::grid::Point,
-    /// The selection a Shift+drag adds to; `None` replaces.
+    /// The selection the drag adds to; `None` replaces.
     pub kept: Option<Vec<String>>,
+    /// A Shift+drag (Ekin, 2026-12-29): the rectangle is a new terminal
+    /// card's, made at the release (`Model::new_terminal_in`), and selects
+    /// nothing while it is drawn.
+    pub create: bool,
     /// The selection before the press, for Escape.
     pub before: (Option<String>, Vec<String>),
     /// Past the drag slop: until then the press is a click.

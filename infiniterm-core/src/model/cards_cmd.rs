@@ -189,6 +189,36 @@ impl Model {
     /// place to work and starts at `startingDir`. A split is the opposite case
     /// and keeps inheriting, because it is carved out of the card it came
     /// from and is plainly about continuing there.
+    /// Shift+drag on bare canvas (Ekin, 2026-12-29): a terminal card in the
+    /// rectangle that was drawn, snapped to the grid and at least the smallest
+    /// card. Cards never overlap, so a rectangle over a card or a group frame
+    /// makes nothing and the notice says why. The new card is focused. True
+    /// when a card was made.
+    pub fn new_terminal_in(&mut self, drawn: Rect) -> bool {
+        let mut rect = snap_rect(drawn);
+        rect.w = rect.w.max(crate::resize::MIN_CARD_W);
+        rect.h = rect.h.max(crate::resize::MIN_CARD_H);
+        let ws = self.active_workspace.clone().unwrap_or_default();
+        let mut taken: Vec<Rect> = self.here().iter().map(|c| c.rect).collect();
+        taken.extend(self.other_frames(None, &ws));
+        if taken.iter().any(|r| rects_overlap(rect, *r)) {
+            self.notify("no card made: the rectangle covers a card");
+            return false;
+        }
+        self.selection.maximized = false;
+        let dir = self.start_dir.clone();
+        let id = self.add_card(
+            &dir,
+            NewCard {
+                rect: Some(rect),
+                workspace_id: Some(ws),
+                ..Default::default()
+            },
+        );
+        self.set_focus(Some(&id));
+        true
+    }
+
     pub fn new_card(&mut self, inherit: bool) {
         if self.fill_phantom(CardKind::Terminal, None) {
             return;

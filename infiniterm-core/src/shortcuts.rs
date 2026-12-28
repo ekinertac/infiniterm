@@ -291,8 +291,8 @@ pub const GESTURES: &[(&str, &str, &str)] = &[
     ),
     (
         "Shift drag on empty canvas",
-        "Add to the selection",
-        "mouse.marquee",
+        "Draw a new terminal card",
+        "mouse.drawCard",
     ),
     (
         "Cmd click a card",
