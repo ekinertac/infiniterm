@@ -6,6 +6,8 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+## 0.6.24 (build 1919), 2026-12-29
+
 ### 2026-12-29
 
 - Shift+drag on empty canvas draws a new terminal card: a terminal opens in the rectangle when you let go, on the grid and at least the smallest card size. A rectangle over a card makes nothing. Shift+drag used to add to the selection; Cmd+click still adds a card to it or takes one out.
