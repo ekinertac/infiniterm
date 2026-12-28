@@ -894,7 +894,7 @@ mod tests {
     /// The trait is async only because tmux assigns ids asynchronously; this
     /// one never yields, so a two-line executor is enough for a test.
     fn futures_lite_block<T>(future: impl std::future::Future<Output = T>) -> T {
-        let mut future = Box::pin(future);
+        let mut future = std::pin::pin!(future);
         let waker = std::task::Waker::noop();
         let mut cx = std::task::Context::from_waker(waker);
         loop {
