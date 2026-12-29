@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2026-12-30
+
+- T3 Code's terminal client (`t3cli`) colours its card like Claude Code does once it reports through `infiniterm-hook`, and after a reboot its card offers `t3cli --resume <id>`.
+
 ## 0.6.25 (build 1922), 2026-12-29
 
 ### 2026-12-29

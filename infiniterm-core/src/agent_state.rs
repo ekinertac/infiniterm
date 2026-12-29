@@ -84,6 +84,12 @@ pub fn apply_hook_event(prev: AgentState, event: &str) -> AgentState {
         _ => prev,
     }
 }
+/// The agent name T3 Code's terminal client passes to `infiniterm-hook`
+/// (`infiniterm-hook <Event> t3cli`). Its states, label and phone push need
+/// nothing of their own, like every other agent's; only the resume command
+/// names it. The name is temporary (2026-12-30), so it lives here once.
+pub const T3CLI: &str = "t3cli";
+
 /// The command that resumes an agent's session in a fresh shell, offered
 /// as a lost session's last history line (terminals.rs). `kind` is the
 /// card's `agent_kind`; none is Claude Code. Checked against each CLI:
@@ -96,6 +102,7 @@ pub fn resume_command(kind: Option<&str>, session: &str) -> Option<String> {
         Some("opencode") => Some(format!("opencode --session {session}")),
         Some("cursor") => Some(format!("cursor agent --resume {session}")),
         Some("antigravity") => Some(format!("agy --conversation {session}")),
+        Some(T3CLI) => Some(format!("t3cli --resume {session}")),
         // Pi reports a session file, not an id it resumes by.
         _ => None,
     }
@@ -137,6 +144,10 @@ mod tests {
         assert_eq!(
             resume_command(Some("antigravity"), "a1").as_deref(),
             Some("agy --conversation a1")
+        );
+        assert_eq!(
+            resume_command(Some(T3CLI), "a1").as_deref(),
+            Some("t3cli --resume a1")
         );
         assert_eq!(resume_command(Some("pi"), "a1"), Option::None);
     }
