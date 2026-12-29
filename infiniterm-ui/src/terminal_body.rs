@@ -51,6 +51,14 @@ pub fn timing_take() -> [f64; 4] {
     TIMING.with(|t| t.replace([0.; 4]))
 }
 
+/// Wall-clock milliseconds, for the `[sel]` log lines: the same clock in the
+/// event handler and the paint, so their difference is the lag.
+fn wall_ms() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0., |d| d.as_secs_f64() * 1000.)
+}
+
 fn timing_add(slot: usize, since: std::time::Instant) {
     TIMING.with(|t| {
         let mut v = t.get();
@@ -1184,6 +1192,11 @@ impl CardBody for TerminalBody {
         }
         self.focus_reported = Some(live);
         self.painted_phase = self.blink_on(now);
+        // INFINITERM_KEYLOG: the selection this frame draws (`[sel] move`).
+        if self.selecting && std::env::var_os("INFINITERM_KEYLOG").is_some() {
+            let (c, r) = self.cell_at(self.drag_local);
+            eprintln!("[sel] paint {:.1} {c},{r}", wall_ms());
+        }
         if let Some(error) = self.error.clone() {
             self.paint_error(&error, bounds, scale, window, cx);
             return;
@@ -1745,6 +1758,11 @@ impl CardBody for TerminalBody {
             self.dirty = true;
         }
         if self.selecting {
+            // INFINITERM_KEYLOG: when each drag move arrives, for measuring how
+            // far the drawn selection trails the pointer (`[sel] paint`).
+            if std::env::var_os("INFINITERM_KEYLOG").is_some() {
+                eprintln!("[sel] move {:.1} {col},{row}", wall_ms());
+            }
             self.grid.update_selection(col, row, self.right_half(local));
             self.drag_local = local;
             // Past the top or bottom edge the grid scrolls under the drag,
