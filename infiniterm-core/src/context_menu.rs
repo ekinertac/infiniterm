@@ -187,6 +187,13 @@ const CARD_SECTION: &[Def] = &[
     titled("group.new", "Group\u{2026}"),
     Def::Separator,
     SIZE,
+    full(
+        "card.swap.selected",
+        Some("Swap the Two Cards"),
+        "pairSelection",
+        "",
+        "",
+    ),
     titled("card.moveToWorkspace", "Move to Workspace\u{2026}"),
     CANVAS_SUB,
     Def::Separator,
@@ -1199,6 +1206,18 @@ mod tests {
         ] {
             assert!(many.iter().any(|c| c == id), "{id} for several");
         }
+        // The swap row is for exactly two: not one card, not three.
+        let pair = ids(&built(
+            Area::Frame,
+            &Context {
+                multi_selection: true,
+                pair_selection: true,
+                ..ctx()
+            },
+        ));
+        assert!(pair.iter().any(|c| c == "card.swap.selected"));
+        assert!(!one.iter().any(|c| c == "card.swap.selected"));
+        assert!(!many.iter().any(|c| c == "card.swap.selected"));
     }
 
     fn browser() -> Context {

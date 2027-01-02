@@ -251,6 +251,7 @@ impl Model {
             overlay,
             phantom_focus: card.is_none() && self.selection.phantom.is_some(),
             multi_selection: !self.selection.extra.is_empty(),
+            pair_selection: self.selected_ids().len() == 2,
             suggest_widget_visible: self.ui_context.suggest_widget_visible,
             find_widget_visible: self.find.open || self.ui_context.find_widget_visible,
             editor_has_selection: self.ui_context.editor_has_selection,

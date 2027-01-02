@@ -1940,6 +1940,43 @@ mod tests {
         assert!(h.m.rect_free_for(&a, landed));
     }
 
+    // Two selected cards trade whole rectangles however far apart they are,
+    // a card between them untouched; one undo puts both back. One card or
+    // three says so and moves nothing.
+    #[test]
+    fn the_two_selected_cards_swap_places() {
+        let mut h = Harness::new();
+        let a = h.focused().id.clone();
+        h.run("card.new.terminal");
+        let middle = h.focused().id.clone();
+        h.run("card.new.terminal");
+        let c = h.focused().id.clone();
+        // Sizes differ, so the swap is seen to trade size too.
+        h.m.card_mut(&c).unwrap().rect.h /= 2.;
+        let rect = |h: &Harness, id: &str| h.m.card(id).unwrap().rect;
+        let (ra, rm, rc) = (rect(&h, &a), rect(&h, &middle), rect(&h, &c));
+        h.run("card.swap.selected");
+        assert_eq!(rect(&h, &c), rc, "one card: nothing moves");
+        assert!(h
+            .m
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.contains("exactly two")));
+        h.m.selection.extra = vec![a.clone()];
+        assert!(h.m.key_context().pair_selection);
+        h.run("card.swap.selected");
+        assert_eq!(rect(&h, &a), rc);
+        assert_eq!(rect(&h, &c), ra);
+        assert_eq!(rect(&h, &middle), rm);
+        h.run("layout.undo");
+        assert_eq!(rect(&h, &a), ra);
+        assert_eq!(rect(&h, &c), rc);
+        h.m.selection.extra = vec![a.clone(), middle.clone()];
+        assert!(!h.m.key_context().pair_selection);
+        h.run("card.swap.selected");
+        assert_eq!(rect(&h, &a), ra, "three cards: nothing moves");
+    }
+
     // Dropped with its centre on another card, the two swap places, the
     // way Cmd+Alt+Shift+Arrow does; straddling two, nothing moves.
     #[test]

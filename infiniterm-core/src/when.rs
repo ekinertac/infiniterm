@@ -33,6 +33,8 @@ pub struct Context {
     pub phantom_focus: bool,
     /// More than one card is selected.
     pub multi_selection: bool,
+    /// Exactly two cards are selected: what `card.swap.selected` trades.
+    pub pair_selection: bool,
     /// The editor's completion popup is open.
     pub suggest_widget_visible: bool,
     /// The editor's find panel, or a card's find bar, is open.
@@ -74,6 +76,7 @@ impl Context {
             overlay: "none",
             phantom_focus: false,
             multi_selection: false,
+            pair_selection: false,
             suggest_widget_visible: false,
             find_widget_visible: false,
             editor_has_selection: false,
@@ -120,6 +123,7 @@ pub const KEYS: &[(&str, &str)] = &[
         "an empty slot is focused (the phantom the arrows show)",
     ),
     ("multiSelection", "more than one card is selected"),
+    ("pairSelection", "exactly two cards are selected"),
     (
         "suggestWidgetVisible",
         "the editor's completion popup is open",
@@ -242,6 +246,7 @@ fn lookup(key: &str, c: &Context) -> Value {
         "cardLocked" => Value::Bool(c.card_locked),
         "phantomFocus" => Value::Bool(c.phantom_focus),
         "multiSelection" => Value::Bool(c.multi_selection),
+        "pairSelection" => Value::Bool(c.pair_selection),
         "suggestWidgetVisible" => Value::Bool(c.suggest_widget_visible),
         "findWidgetVisible" => Value::Bool(c.find_widget_visible),
         "editorHasSelection" => Value::Bool(c.editor_has_selection),

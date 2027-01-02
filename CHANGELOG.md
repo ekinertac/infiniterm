@@ -6,6 +6,10 @@ How this file is kept: work that has shipped to `master` but not to a release go
 
 ## Unreleased
 
+### 2027-01-02
+
+- Swap any two cards: select both and press `Cmd Alt Shift S`, or pick Swap the Two Cards in the right-click menu. Each card takes the other's place and size, however far apart they are. `Cmd Z` undoes it.
+
 ## 0.6.25 (build 1922), 2026-12-29
 
 ### 2026-12-29

@@ -77,6 +77,7 @@ macOS chord, command, and the Linux and Windows chord with `keyboard.commandModi
 | `cmd+alt+shift+arrowright` | `card.swap.right` | `ctrl+alt+shift+arrowright` |
 | `cmd+alt+shift+arrowup` | `card.swap.up` | `ctrl+alt+shift+arrowup` |
 | `cmd+alt+shift+arrowdown` | `card.swap.down` | `ctrl+alt+shift+arrowdown` |
+| `cmd+alt+shift+s` | `card.swap.selected` | `ctrl+alt+shift+s` |
 | `cmd+ctrl+alt+arrowleft` | `card.slide.left` | palette only |
 | `cmd+ctrl+alt+arrowright` | `card.slide.right` | palette only |
 | `cmd+ctrl+alt+arrowup` | `card.slide.up` | palette only |

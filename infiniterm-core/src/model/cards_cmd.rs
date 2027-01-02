@@ -1186,18 +1186,44 @@ impl Model {
             self.notify("cards cannot overlap");
             return false;
         };
+        self.swap_two(id, &other.id);
+        true
+    }
+
+    /// Two cards trade whole rectangles, position and size, in one undo
+    /// step and animated. Neither can overlap anything afterwards, since each
+    /// lands exactly where a card was. A drop on a card and
+    /// `card.swap.selected` both end here.
+    fn swap_two(&mut self, a: &str, b: &str) {
+        let (Some(ra), Some(rb)) = (self.card(a).map(|c| c.rect), self.card(b).map(|c| c.rect))
+        else {
+            return;
+        };
         self.remember_layout();
-        self.mark_swap(&[id.to_string(), other.id.clone()]);
-        if let Some(c) = self.card_mut(id) {
-            c.rect = other.rect;
-            c.soft_group_id = None;
-        }
-        if let Some(o) = self.card_mut(&other.id) {
-            o.rect = card.rect;
-            o.soft_group_id = None;
+        self.mark_swap(&[a.to_string(), b.to_string()]);
+        for (id, rect) in [(a, rb), (b, ra)] {
+            if let Some(c) = self.card_mut(id) {
+                c.rect = rect;
+                // Moved away from whatever it was split from.
+                c.soft_group_id = None;
+            }
         }
         self.dirty_layout = true;
-        true
+    }
+
+    /// `card.swap.selected`: the two selected cards trade places, however far
+    /// apart (Ekin, 2027-01-02). Any other count says what it needs and moves
+    /// nothing; the right-click row shows only for exactly two
+    /// (`pairSelection`).
+    pub fn swap_selected(&mut self) {
+        match self.selected_ids().as_slice() {
+            [a, b] => {
+                let (a, b) = (a.clone(), b.clone());
+                self.swap_two(&a, &b);
+                self.reveal_focused();
+            }
+            _ => self.notify("select exactly two cards to swap them"),
+        }
     }
 
     pub fn gesture_overlaps(&self, ids: &[String]) -> bool {
@@ -2387,6 +2413,11 @@ pub fn register(r: &mut crate::commands::CommandRegistry<Model>) {
             move |m| m.swap(dir),
         );
     }
+    r.register(
+        "card.swap.selected",
+        "Card: swap the two selected cards",
+        |m| m.swap_selected(),
+    );
     r.register("card.sidebar.wider", "Card: sidebar wider", |m| {
         m.sidebar_by(RESIZE_STEP)
     });

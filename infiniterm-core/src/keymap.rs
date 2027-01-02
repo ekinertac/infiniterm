@@ -120,6 +120,12 @@ pub const DEFAULT_KEYMAP: &[(&str, &str, &str)] = &[
     ("cmd+alt+shift+arrowright", "card.swap.right", ""),
     ("cmd+alt+shift+arrowup", "card.swap.up", ""),
     ("cmd+alt+shift+arrowdown", "card.swap.down", ""),
+    // The same family, S for swap: the two selected cards trade places.
+    (
+        "cmd+alt+shift+s",
+        "card.swap.selected",
+        "the swap chords with S for swap",
+    ),
     // Slides the card along a row or column into the gap beside it, to the
     // next card or grid slot: the way back after a resize left space.
     (
