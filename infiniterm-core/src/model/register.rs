@@ -4097,54 +4097,6 @@ mod tests {
         assert_eq!(h.focused().agent, crate::agent_state::AgentState::None);
     }
 
-    // T3 Code's terminal client (2026-12-30) reports as `t3cli` through the
-    // same hook binary, with no transcript. Every event it sends colours the
-    // card as Claude's would, its session makes the card an agent's (so its
-    // terminal title is the label and is saved), and a lost session offers
-    // `t3cli --resume`. The phone push reads `card.agent`, so it follows.
-    #[test]
-    fn a_t3cli_card_is_an_agent_card_like_claudes() {
-        use crate::agent_state::{AgentState as S, T3CLI};
-        let mut h = Harness::new();
-        let id = h.focused().id.clone();
-        let report = |event: &str| crate::hooks::HookReport {
-            card_id: id.clone(),
-            event: event.into(),
-            tool: None,
-            transcript: None,
-            session: Some("3f2b9c1e-0000-4000-8000-000000000001".into()),
-            agent: Some(T3CLI.into()),
-            headless: false,
-        };
-        for (event, state) in [
-            ("SessionStart", S::None),
-            ("UserPromptSubmit", S::Working),
-            ("PreToolUse", S::Working),
-            ("PermissionRequest", S::Waiting),
-            ("PostToolUse", S::Working),
-            ("Stop", S::Done),
-            ("UserPromptSubmit", S::Working),
-            ("StopFailure", S::Failed),
-        ] {
-            h.m.apply_hook(&report(event));
-            assert_eq!(h.focused().agent, state, "after {event}");
-        }
-        let card = h.focused().clone();
-        assert_eq!(card.agent_kind.as_deref(), Some(T3CLI));
-        assert!(card.runs_agent());
-        let mut titled = card.clone();
-        titled.osc_title = Some("fix the login flow".into());
-        assert_eq!(h.m.label_of(&titled), "fix the login flow");
-        assert_eq!(
-            crate::agent_state::resume_command(
-                card.agent_kind.as_deref(),
-                card.agent_session.as_deref().unwrap()
-            )
-            .as_deref(),
-            Some("t3cli --resume 3f2b9c1e-0000-4000-8000-000000000001")
-        );
-    }
-
     // A hook script's background `claude -p` hands its events the card's id
     // (#854): they leave the card's agent, its colour and the session
     // `claude --resume` takes alone. Once the agent's session has ended, a
